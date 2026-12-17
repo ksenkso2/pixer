@@ -25,6 +25,7 @@ Press the backtick key (`` ` ``) to open the debug panel (hidden while typing in
 - `pixer.features.move(index, dx, dy)` — move by delta
 - `pixer.features.delete(index)` — delete; returns true/false
 - `pixer.features.add(type, x, y, opts?)` — add (`opts.label`, `opts.note`, `opts.color`); returns the new feature
+- `pixer.snapshot(callback)` — read the canvas as an `HTMLImageElement` (the world is a WebGL canvas, so it can't be read with a 2D context). Async: `await new Promise(r => window.pixer.snapshot(r))`
 
 Drive it from the CLI:
 `agent-browser eval 'window.pixer.time.pause()'`

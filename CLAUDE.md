@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Zero-dependency vanilla JS — ES modules, no build step, no lint, no typecheck.
+Phaser 4 (ESM bundle vendored under `node_modules/`) — ES modules, no build step, no lint, no typecheck. The one runtime dependency is `phaser`.
 
 - `npm run dev` — serve the game at http://localhost:4173 (`npm start` is the same). The server accepts `--port <n>` (approuter passes it).
 - `npm test` — unit tests + headless-browser test: runs `node --test test/*.test.mjs` (pure-logic tests, no browser) then `tools/test.mjs` (starts the dev server on port 4199, opens the game via the `agent-browser` CLI, checks the toast / tour / changelog, and writes screenshots to `shots/`). The e2e uses a temporary `test-tmp.json`, never touches the real `updates.json`.
@@ -36,13 +36,16 @@ Drive it with `agent-browser eval 'window.pixer.time.pause()'`, `agent-browser e
 
 - Everything is driven from a single `t` in seconds owned by `time.js` (pause / step / speed / set / reset). All animations derive from `t`; the debug panel manipulates the clock.
 - `constants.js` — `WORLD_W` / `WORLD_H`. `noise.js` — the deterministic `hash01` hash shared by world and feature drawing.
-- `world.js` — pure scene drawing (`drawWorld(ctx, features, t)`): sky, sun, hills, ground, path, noise textures, then features (back: cloud/bird). No DOM except through `ctx`.
+- `world.js` — the world drawing, in pure logic: `bakeStaticBase()` / `bakeStaticPath()` (one-time Hills/meadow/path bakes drawn on a real 2D canvas) and the per-frame `drawSkyLayer()` / `drawGrassLayer()` / `drawFeatures()` (drawn through the graphics-ctx shim). No DOM except through the bakes.
+- `graphics-ctx.js` — a tiny Canvas-2D-style adapter over a Phaser `Graphics` object (`fillStyle`, `globalAlpha`, `fillRect`). It lets the existing drawing code run unchanged — features, sky, sun, grass — on Phaser's renderer.
+- `world-scene.js` — the Phaser `WorldScene`: the one place that talks to Phaser. Owns the sky/sun Graphics, the grass Graphics, the features Graphics, the two baked Image textures (hills/meadow and path, depths 1-4), and the `POINTER_DOWN` wiring.
+- `world-state.js` — the live world state shared between `game.js` and the scene (`features`, `onPointerDown`). Plain data, no imports.
 - `features/` — one file per feature type (`house.js` … `lantern.js`), each exporting `size`, `draw` and optional `bounds`; `shared.js` holds the speckle loop and the position helpers for every moving feature; `index.js` builds the registry (`featureTypes()`, `drawFeature()`, `featureBounds()`) and is the single source of truth for the feature-type list. Moving types draw and bound from the same position helper, so the tour spotlight and click hit-testing track the sprite exactly.
-- `sprites.js` — pixel-art sprites (rows of characters + a palette) and the renderer. Unchanged.
+- `sprites.js` — pixel-art sprites (rows of characters + a palette) and the renderer. Unchanged — its `drawSprite` runs through the graphics-ctx shim now.
 - `updates.js` — fetches `updates.json` (or `?updates=<file>`), sorts by date, diffs against localStorage (`pixer.lastSeen`). Pure helpers with injectable args (`sortUpdates`, `unseenUpdates(updates, seenId?)`, `worldAgeDays(updates, now?)`).
 - `tour.js` — the light tour overlay (spotlight + card); tracks moving features every frame via `featureBounds`.
 - `debug.js` — the debug panel (see Debugging); lists types via `featureTypes()`. `debug-api.js` — the same operations as `window.pixer`, exposed for scripting.
-- `game.js` — the orchestrator: DOM refs, state, `load()`, the loop, toast/changelog/feature-card/flower-spawning wiring.
+- `game.js` — the orchestrator: boots the Phaser game, DOM refs, updates loading, toast/changelog/feature-card/flower-spawning wiring. The render loop belongs to Phaser (`WorldScene.update`) — `game.js` never calls `requestAnimationFrame`.
 - `tools/serve.mjs` — tiny zero-dependency static server. `tools/add-update.mjs` — the update CLI. `tools/test.mjs` — the headless test.
 - `test/` — unit tests (`updates.test.mjs`, `time.test.mjs`, `features.test.mjs`).
 - `updates.json` — the source of truth for the world; every feature in the world is derived from it. User-planted flowers live in memory only (`spawnedFlowers` in `game.js`).
@@ -55,7 +58,7 @@ For a deterministic screenshot (or a golden check of a drawing change): `agent-b
 
 ## Conventions worth knowing
 
-- The canvas is 480×270, scaled with an integer factor (`fitCanvas` in `game.js`) so pixels stay crisp — non-integer scales blur the world.
+- The world is drawn by Phaser 4 (`pixelArt: true`, `Phaser.AUTO`): the canvas is 540×270 (`CANVAS_W` × `WORLD_H`) — the 480-wide content safe zone is centered, so the empty margins on either side are plain sky and grass. The canvas fills the viewport edge-to-edge via `object-fit: cover`, so wide screens scale uniformly and crop the margins (never stretch, never letterbox) — no content is ever clipped because the crop is designed to stay inside the margins. The drawing itself is unchanged in content — sky/sun/grass render across the full width; hills/meadow/path bake once into textures; features and bounds live in content coordinates (0–480), with the scene and card/tour math converting content → canvas via `CONTENT_OFFSET_X`.
 - Noise textures are pre-rendered per surface and cached (`noiseTextures` in `world.js`); the noise function is deterministic per position so it doesn't flicker.
 - Clouds and birds are drawn behind ground-level features.
 - `updates.json` is the only persisted state; localStorage only stores `pixer.lastSeen` (the newest seen update id).

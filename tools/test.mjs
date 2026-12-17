@@ -117,9 +117,13 @@ async function main() {
 
     // 3. check the world renders (canvas has non-blank pixels)
     const pixelCount = await agentEval(`
-      (() => {
-        const c = document.getElementById('world');
+      (async () => {
+        await new Promise(r => setTimeout(r, 200));
+        const img = await new Promise(r => window.pixer.snapshot(r));
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
         const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
         const data = ctx.getImageData(0, 0, c.width, c.height).data;
         let n = 0;
         for (let i = 0; i < data.length; i += 4) if (data[i+3] > 0) n++;

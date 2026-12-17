@@ -3,6 +3,7 @@
 // features (bird, cloud, NPC) are followed as they move.
 
 import { featureBounds } from './features/index.js';
+import { CANVAS_W, WORLD_H, CONTENT_OFFSET_X } from './constants.js';
 
 const overlay = () => document.getElementById('tour-overlay');
 const spotlight = () => document.getElementById('tour-spotlight');
@@ -29,11 +30,11 @@ export function startTour({ canvas, features, getTime, onDone }) {
   function featureScreenRect(feature) {
     const t = getTime();
     const r = rect();
-    const scaleX = r.width / 480;
-    const scaleY = r.height / 270;
+    const scaleX = r.width / CANVAS_W;
+    const scaleY = r.height / WORLD_H;
     const bounds = featureBounds(feature, t);
     return {
-      left: r.left + bounds.x * scaleX,
+      left: r.left + (bounds.x + CONTENT_OFFSET_X) * scaleX,
       top: r.top + bounds.y * scaleY,
       width: bounds.w * scaleX,
       height: bounds.h * scaleY,

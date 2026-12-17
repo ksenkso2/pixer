@@ -1,6 +1,6 @@
 # Pixer
 
-A living pixel world that grows every day.
+A living pixel world that grows every day — rendered with Phaser 4.
 
 Each day an update is added. The game notices the new update and toasts
 **"hey, here is an update! just reload :-)"**. The user reloads, sees the world
@@ -117,14 +117,17 @@ Everything is in-memory — nothing persists to `updates.json`.
 - `constants.js` — the world dimensions (`WORLD_W`, `WORLD_H`)
 - `noise.js` — the deterministic `hash01` hash shared by world and features
 - `time.js` — the game clock (pause, step, speed, set, reset)
-- `world.js` — pure scene drawing: sky, sun, hills, ground, path, noise textures, then features (back: cloud/bird)
+- `world.js` — the drawing logic: `bakeStaticBase()` / `bakeStaticPath()` (one-time hills/meadow/path bakes) and the per-frame `drawSkyLayer()` / `drawGrassLayer()` / `drawFeatures()`
+- `graphics-ctx.js` — a tiny Canvas-2D-style adapter over a Phaser `Graphics` object (lets the drawing code run unchanged on Phaser)
+- `world-scene.js` — the Phaser `WorldScene`: the one place that talks to Phaser (Graphics objects, baked Image textures, `POINTER_DOWN` wiring)
+- `world-state.js` — live world state shared between `game.js` and the scene
 - `features/` — one file per feature type (`house.js` … `lantern.js`), each exporting `size`, `draw`, and optional `bounds`; `shared.js` holds the speckle loop and position helpers; `index.js` builds the registry (`featureTypes()`, `drawFeature()`, `featureBounds()`)
 - `sprites.js` — pixel-art sprites and the renderer
 - `updates.js` — fetches, sorts, and diffs updates (compares with localStorage); pure helpers with injectable args
 - `tour.js` — the light tour overlay (spotlight + card); consumes `featureBounds`
 - `debug.js` — the debug panel (time controls + feature list); types via `featureTypes()`
 - `debug-api.js` — the same operations as `window.pixer`, exposed for scripting
-- `game.js` — orchestrator: DOM refs, state, `load()`, the loop, toast/changelog/feature-card wiring
+- `game.js` — orchestrator: boots the Phaser game, DOM refs, updates loading, toast/changelog/feature-card wiring (the render loop belongs to Phaser)
 - `updates.json` — the updates (the source of truth)
 - `tools/serve.mjs` — tiny zero-dependency dev server
 - `tools/add-update.mjs` — CLI to add an update (`--dry-run` validates without writing)

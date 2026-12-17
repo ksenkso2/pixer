@@ -9,5 +9,8 @@
     "start": "node tools/serve.mjs",
     "update": "node tools/add-update.mjs",
     "test": "node --test test/*.test.mjs && node tools/test.mjs"
+  },
+  "dependencies": {
+    "phaser": "^4.3.0"
   }
 }

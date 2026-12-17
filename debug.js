@@ -24,6 +24,17 @@ export function initDebugPanel({ api }) {
   const addX = document.getElementById('debug-add-x');
   const addY = document.getElementById('debug-add-y');
   const addBtn = document.getElementById('debug-add');
+  const toggleBtn = document.getElementById('debug-btn');
+  const objCount = document.getElementById('debug-obj-count');
+
+  function setPanel(open) {
+    panel.hidden = !open;
+    toggleBtn?.classList.toggle('active', open);
+    if (open) {
+      renderFeatureList();
+      updateTimeDisplay();
+    }
+  }
 
   let selectedIndex = null;
 
@@ -37,6 +48,7 @@ export function initDebugPanel({ api }) {
 
   function renderFeatureList() {
     const features = api.features.list();
+    objCount.textContent = `${features.length} object${features.length === 1 ? '' : 's'}`;
     featureList.innerHTML = '';
     for (const f of features) {
       const item = document.createElement('button');
@@ -127,15 +139,13 @@ export function initDebugPanel({ api }) {
     if (e.key !== '`') return;
     const tag = e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) {
-      renderFeatureList();
-      updateTimeDisplay();
-    }
+    setPanel(panel.hidden);
   });
 
+  toggleBtn?.addEventListener('click', () => setPanel(panel.hidden));
+
   closeBtn.addEventListener('click', () => {
-    panel.hidden = true;
+    setPanel(false);
   });
 
   // keep the time display fresh while the panel is open

@@ -7,25 +7,16 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">▚▞</span>
-      <h1>Pixer</h1>
-      <span class="tagline">a living pixel world</span>
-    </div>
-    <div class="meta">
-      <span id="world-age" class="chip">world age: —</span>
-      <button id="refresh-btn" class="btn" title="Re-fetch updates">↻ refresh</button>
-      <button id="changelog-btn" class="btn" title="List of updates">what's new</button>
-    </div>
-  </header>
+  <div id="game-container" role="application" aria-label="The Pixer world"></div>
 
-  <main class="stage">
-    <div class="canvas-wrap">
-      <canvas id="world" width="480" height="270" aria-label="The Pixer world"></canvas>
-    </div>
-    <div id="hint" class="hint" hidden>click the world to plant a flower</div>
-  </main>
+  <header class="toolbar" role="toolbar" aria-label="Game controls">
+    <span id="world-age" class="chip">world age: —</span>
+    <span class="toolbar-sep" aria-hidden="true"></span>
+    <button id="refresh-btn" class="btn btn-small" title="Re-fetch updates"><span class="glyph">↻</span> refresh</button>
+    <button id="changelog-btn" class="btn btn-small btn-primary" title="List of updates">✦ what's new <span id="changelog-badge" class="badge" hidden>0</span></button>
+    <button id="plant-btn" class="btn btn-small btn-gold" aria-pressed="false" title="Plant mode — click the meadow to plant a flower (Esc to exit)">✿ plant</button>
+    <button id="debug-btn" class="btn btn-small btn-ghost" aria-pressed="false" title="Open the debug panel (backtick)">⚙ debug</button>
+  </header>
 
   <aside id="changelog" class="changelog" hidden aria-label="Changelog">
     <div class="changelog-head">
@@ -33,6 +24,7 @@
       <button id="changelog-close" class="btn-icon" aria-label="Close">×</button>
     </div>
     <ul id="changelog-list" class="changelog-list"></ul>
+    <div id="changelog-footer" class="changelog-footer"></div>
   </aside>
 
   <div id="feature-card" class="feature-card" hidden>
@@ -59,7 +51,7 @@
       <p id="tour-note">A fountain appears in the meadow.</p>
       <div class="tour-actions">
         <button id="tour-skip" class="btn btn-ghost">skip</button>
-        <button id="tour-prev" class="btn">← back</button>
+        <button id="tour-prev" class="btn btn-dark">← back</button>
         <button id="tour-next" class="btn btn-primary">next →</button>
       </div>
     </div>
@@ -73,9 +65,9 @@
     <div class="debug-section">
       <h3>Time</h3>
       <div class="debug-row">
-        <button id="debug-pause" class="btn">pause</button>
-        <button id="debug-step" class="btn">step</button>
-        <button id="debug-reset" class="btn">reset</button>
+        <button id="debug-pause" class="btn btn-small">pause</button>
+        <button id="debug-step" class="btn btn-small">step</button>
+        <button id="debug-reset" class="btn btn-small">reset</button>
       </div>
       <div class="debug-row">
         <label>speed <input id="debug-speed" type="range" min="0.1" max="4" step="0.1" value="1"></label>
@@ -83,21 +75,23 @@
       </div>
       <div class="debug-row">
         <label>time <input id="debug-time" type="number" step="0.1" value="0"></label>
-        <button id="debug-set-time" class="btn">set</button>
+        <button id="debug-set-time" class="btn btn-small">set</button>
       </div>
     </div>
-    <div class="debug-section">
-      <h3>Objects</h3>
+    <div class="debug-section objects">
+      <h3>Objects <span id="debug-obj-count" class="debug-count"></span></h3>
       <div id="debug-feature-list" class="debug-feature-list"></div>
-      <p class="debug-hint">click a feature to select it, then use arrow keys to move it (shift = ×10)</p>
+      <p class="debug-hint">click to select · arrows move (shift = ×10)</p>
       <div class="debug-row">
-        <button id="debug-delete" class="btn" disabled>delete</button>
+        <button id="debug-delete" class="btn btn-small" disabled>delete</button>
+      </div>
+      <div class="debug-row debug-add-type-row">
+        <select id="debug-add-type" aria-label="Feature type"></select>
       </div>
       <div class="debug-row debug-add-row">
-        <select id="debug-add-type"></select>
         <label>x <input id="debug-add-x" type="number" value="100"></label>
         <label>y <input id="debug-add-y" type="number" value="200"></label>
-        <button id="debug-add" class="btn">add</button>
+        <button id="debug-add" class="btn btn-small btn-primary">add</button>
       </div>
     </div>
   </div>

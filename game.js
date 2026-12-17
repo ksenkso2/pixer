@@ -1,4 +1,12 @@
-import { drawWorld } from './world.js';
+// game.js — the orchestrator.
+//
+// Owns updates loading, the DOM shell (toolbar, changelog, toast, feature card,
+// tour, debug panel) and the world state the Phaser scene renders from.
+// Rendering itself lives in the Phaser scene (world-scene.js); this file wires
+// the DOM and state around it.
+
+import Phaser from './node_modules/phaser/dist/phaser.esm.js';
+import { WorldScene } from './world-scene.js';
 import { featureBounds } from './features/index.js';
 import { startTour } from './tour.js';
 import { time } from './time.js';
@@ -11,16 +19,17 @@ import {
   allFeatures,
   unseenUpdates,
 } from './updates.js';
-import { WORLD_W, WORLD_H } from './constants.js';
+import { WORLD_W, WORLD_H, CANVAS_W, CONTENT_OFFSET_X } from './constants.js';
+import { worldState } from './world-state.js';
 
-const canvas = document.getElementById('world');
-const ctx = canvas.getContext('2d');
 const worldAgeEl = document.getElementById('world-age');
 const refreshBtn = document.getElementById('refresh-btn');
 const changelogBtn = document.getElementById('changelog-btn');
 const changelog = document.getElementById('changelog');
 const changelogList = document.getElementById('changelog-list');
 const changelogClose = document.getElementById('changelog-close');
+const changelogBadge = document.getElementById('changelog-badge');
+const changelogFooter = document.getElementById('changelog-footer');
 const toast = document.getElementById('toast');
 const toastTour = document.getElementById('toast-tour');
 const toastDismiss = document.getElementById('toast-dismiss');
@@ -28,30 +37,27 @@ const featureCard = document.getElementById('feature-card');
 const featureCardLabel = document.getElementById('feature-card-label');
 const featureCardNote = document.getElementById('feature-card-note');
 const featureCardClose = document.getElementById('feature-card-close');
-const hint = document.getElementById('hint');
+const plantBtn = document.getElementById('plant-btn');
 
-// Scale the canvas with an integer factor so the pixels stay crisp.
-// Non-integer scales make the browser use smooth scaling, which blurs the world.
-function fitCanvas() {
-  const stage = document.querySelector('.stage');
-  const rect = stage.getBoundingClientRect();
-  const scale = Math.max(1, Math.floor(Math.min(rect.width / WORLD_W, rect.height / WORLD_H)));
-  canvas.style.width = `${WORLD_W * scale}px`;
-  canvas.style.height = `${WORLD_H * scale}px`;
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  width: CANVAS_W,
+  height: WORLD_H,
+  parent: 'game-container',
+  pixelArt: true,
+  backgroundColor: '#000000',
+  banner: false,
+  scene: [WorldScene],
+});
+
+// The Phaser canvas element — created on boot, so always looked up lazily.
+function worldCanvas() {
+  return document.querySelector('canvas');
 }
 
 let updates = [];
-let features = [];
 let tourActive = false;
 const spawnedFlowers = [];
-
-// ---------- loop ----------
-
-function loop(now) {
-  const t = time.getTime(now);
-  drawWorld(ctx, features, t);
-  requestAnimationFrame(loop);
-}
 
 // ---------- updates / toast ----------
 
@@ -63,7 +69,7 @@ async function load() {
     updates = [];
   }
   // keep any flowers the user planted — they live in the world, not in the updates
-  features = allFeatures(updates).concat(spawnedFlowers);
+  worldState.features = allFeatures(updates).concat(spawnedFlowers);
   renderWorldAge();
   renderChangelog();
   checkToast();
@@ -76,6 +82,8 @@ function renderWorldAge() {
 
 function checkToast() {
   const unseen = unseenUpdates(updates);
+  changelogBadge.hidden = unseen.length === 0;
+  changelogBadge.textContent = String(unseen.length);
   if (unseen.length === 0) {
     toast.hidden = true;
     return;
@@ -94,6 +102,10 @@ function hideToast() {
 
 function renderChangelog() {
   changelogList.innerHTML = '';
+  const totalFeatures = updates.reduce(
+    (sum, u) => sum + (u.features || []).length, 0
+  );
+  changelogFooter.textContent = `${updates.length} update${updates.length === 1 ? '' : 's'} · ${totalFeatures} feature${totalFeatures === 1 ? '' : 's'}`;
   if (!updates.length) {
     const li = document.createElement('li');
     li.className = 'changelog-item';
@@ -111,7 +123,7 @@ function renderChangelog() {
       <h3>${escapeHtml(update.title)}</h3>
       <p>${escapeHtml(update.description || '')}</p>
       <span class="feat-count">${featureCount} feature${featureCount === 1 ? '' : 's'}</span>
-      <button class="btn" data-update-id="${escapeHtml(update.id)}">tour</button>
+      <button class="btn btn-dark btn-small" data-update-id="${escapeHtml(update.id)}">tour</button>
     `;
     const btn = li.querySelector('button');
     btn.addEventListener('click', () => tourUpdate(update));
@@ -132,13 +144,13 @@ function tourUpdate(update) {
   tourActive = true;
   hideToast();
   startTour({
-    canvas,
+    canvas: worldCanvas(),
     features,
     getTime: () => time.getTime(performance.now()),
     onDone: () => {
       tourActive = false;
       markSeen(update.id);
-      hideToast();
+      checkToast();
       renderChangelog();
     },
   });
@@ -149,22 +161,13 @@ function tourUpdate(update) {
 const FLOWER_COLORS = ['#ff7eb6', '#ffd76a', '#a8dff0', '#c96f4a', '#ff9eb6', '#9ed07a'];
 
 function canvasRect() {
-  return canvas.getBoundingClientRect();
-}
-
-function screenToWorld(clientX, clientY) {
-  const rect = canvasRect();
-  const scale = rect.width / WORLD_W;
-  return {
-    x: (clientX - rect.left) / scale,
-    y: (clientY - rect.top) / scale,
-  };
+  return worldCanvas().getBoundingClientRect();
 }
 
 function featureAt(wx, wy, t) {
   // iterate in reverse so the front-most feature wins
-  for (let i = features.length - 1; i >= 0; i--) {
-    const f = features[i];
+  for (let i = worldState.features.length - 1; i >= 0; i--) {
+    const f = worldState.features[i];
     const b = featureBounds(f, t);
     if (wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h) {
       return f;
@@ -173,17 +176,30 @@ function featureAt(wx, wy, t) {
   return null;
 }
 
-function showFeatureCard(feature, wx, wy) {
+function showFeatureCard(feature, t) {
   featureCardLabel.textContent = feature.label || feature.type;
   featureCardNote.textContent = feature.note || '';
   const rect = canvasRect();
-  const scale = rect.width / WORLD_W;
-  // position the card near the feature, clamped to the viewport
-  const cardLeft = Math.min(Math.max(rect.left + wx * scale - 100, 8), window.innerWidth - 260);
-  const cardTop = Math.min(Math.max(rect.top + wy * scale - 80, 8), window.innerHeight - 140);
-  featureCard.style.left = `${cardLeft}px`;
-  featureCard.style.top = `${cardTop}px`;
+  const scaleX = rect.width / CANVAS_W;
+  const scaleY = rect.height / WORLD_H;
+  const b = featureBounds(feature, t);
+  const fx = rect.left + (b.x + CONTENT_OFFSET_X + b.w / 2) * scaleX;
+  const fy = rect.top + (b.y + b.h / 2) * scaleY;
   featureCard.hidden = false;
+  const cardW = featureCard.offsetWidth;
+  const cardH = featureCard.offsetHeight;
+  const margin = 12;
+  // prefer the side of the feature with room; never cover the feature itself
+  const roomRight = window.innerWidth - fx;
+  let left = fx + b.w * scaleX / 2 + margin;
+  if (left + cardW > window.innerWidth - 8 && roomRight < cardW + margin * 2) {
+    left = fx - b.w * scaleX / 2 - cardW - margin;
+  }
+  left = Math.max(8, Math.min(left, window.innerWidth - cardW - 8));
+  let top = fy - cardH / 2;
+  top = Math.max(8, Math.min(top, window.innerHeight - cardH - 8));
+  featureCard.style.left = `${left}px`;
+  featureCard.style.top = `${top}px`;
 }
 
 function hideFeatureCard() {
@@ -204,21 +220,43 @@ function spawnFlower(wx, wy) {
     updateId: 'spawned',
   };
   spawnedFlowers.push(flower);
-  features.push(flower);
+  worldState.features.push(flower);
 }
 
-canvas.addEventListener('click', (e) => {
+let plantMode = false;
+
+function setPlantMode(on) {
+  plantMode = on;
+  plantBtn.classList.toggle('active', on);
+  plantBtn.setAttribute('aria-pressed', String(on));
+  document.body.classList.toggle('plant-mode', on);
+  if (on) hideFeatureCard();
+}
+
+plantBtn.addEventListener('click', () => setPlantMode(!plantMode));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !plantMode) return;
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (!document.getElementById('tour-overlay').hidden) return;
+  setPlantMode(false);
+});
+
+// The Phaser scene reports pointer-downs in world coordinates here.
+worldState.onPointerDown = (x, y) => {
   const t = time.getTime(performance.now());
-  const { x, y } = screenToWorld(e.clientX, e.clientY);
+  if (plantMode) {
+    spawnFlower(x, y);
+    return;
+  }
   const feature = featureAt(x, y, t);
   if (feature) {
-    showFeatureCard(feature, x, y);
+    showFeatureCard(feature, t);
   } else {
     hideFeatureCard();
-    spawnFlower(x, y);
-    hint.hidden = true;
   }
-});
+};
 
 featureCardClose.addEventListener('click', () => {
   hideFeatureCard();
@@ -226,7 +264,7 @@ featureCardClose.addEventListener('click', () => {
 
 document.addEventListener('click', (e) => {
   // clicking outside the card hides it
-  if (!featureCard.hidden && !featureCard.contains(e.target) && e.target !== canvas) {
+  if (!featureCard.hidden && !featureCard.contains(e.target) && e.target !== worldCanvas()) {
     hideFeatureCard();
   }
 });
@@ -260,28 +298,23 @@ toastDismiss.addEventListener('click', () => {
 
 // ---------- start ----------
 
-window.addEventListener('resize', fitCanvas);
-fitCanvas();
-
 // ── debug API — the same operations as the debug panel, exposed for scripting ──
 const debugApi = createDebugApi({
-  getFeatures: () => features,
-  setFeatures: (newFeatures) => { features = newFeatures; },
+  getFeatures: () => worldState.features,
+  setFeatures: (newFeatures) => { worldState.features = newFeatures; },
   getSpawnedFlowers: () => spawnedFlowers,
   setSpawnedFlowers: (newFlowers) => {
     spawnedFlowers.length = 0;
     spawnedFlowers.push(...newFlowers);
   },
 });
+// Reads the WebGL snapshot via the running game — used by the golden check and
+// the e2e test to inspect the rendered world.
 window.pixer = debugApi;
+window.pixer.snapshot = (callback) => game.renderer.snapshot(callback);
 
 const debugPanel = initDebugPanel({ api: debugApi });
 
 load().then(() => {
   debugPanel.refresh();
-  requestAnimationFrame(loop);
-  // show the hint after the world loads — it tells the user they can plant flowers
-  hint.hidden = false;
-  // hide it after 8 seconds if the user hasn't planted anything yet
-  setTimeout(() => { hint.hidden = true; }, 8000);
 });
