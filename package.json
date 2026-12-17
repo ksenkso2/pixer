@@ -1,0 +1,13 @@
+{
+  "name": "pixer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A living pixel world that grows every day.",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "start": "node tools/serve.mjs",
+    "update": "node tools/add-update.mjs",
+    "test": "node tools/test.mjs"
+  }
+}

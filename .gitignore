@@ -1,0 +1,6 @@
+node_modules/
+shots/
+test-tmp.json
+*.log
+noon.png
+.DS_Store

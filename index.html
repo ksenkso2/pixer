@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pixer — a living pixel world</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▚▞</span>
+      <h1>Pixer</h1>
+      <span class="tagline">a living pixel world</span>
+    </div>
+    <div class="meta">
+      <span id="world-age" class="chip">world age: —</span>
+      <button id="refresh-btn" class="btn" title="Re-fetch updates">↻ refresh</button>
+      <button id="changelog-btn" class="btn" title="List of updates">what's new</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="canvas-wrap">
+      <canvas id="world" width="480" height="270" aria-label="The Pixer world"></canvas>
+    </div>
+    <div id="hint" class="hint" hidden>click the world to plant a flower</div>
+  </main>
+
+  <aside id="changelog" class="changelog" hidden aria-label="Changelog">
+    <div class="changelog-head">
+      <h2>What's new</h2>
+      <button id="changelog-close" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <ul id="changelog-list" class="changelog-list"></ul>
+  </aside>
+
+  <div id="feature-card" class="feature-card" hidden>
+    <h3 id="feature-card-label">The fountain</h3>
+    <p id="feature-card-note">A fountain appears in the meadow.</p>
+    <button id="feature-card-close" class="btn-icon" aria-label="Close">×</button>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite">
+    <div class="toast-icon" aria-hidden="true">✦</div>
+    <div class="toast-body">
+      <p class="toast-title">hey, here is an update!</p>
+      <p class="toast-sub">just reload :-)</p>
+      <button id="toast-tour" class="btn btn-primary">see what's new</button>
+    </div>
+    <button id="toast-dismiss" class="btn-icon" aria-label="Dismiss">×</button>
+  </div>
+
+  <div id="tour-overlay" class="tour-overlay" hidden>
+    <div id="tour-spotlight" class="tour-spotlight"></div>
+    <div id="tour-card" class="tour-card" role="dialog" aria-modal="true" aria-label="Tour of what's new">
+      <div class="tour-step"><span id="tour-step-current">1</span> / <span id="tour-step-total">1</span></div>
+      <h3 id="tour-label">The fountain</h3>
+      <p id="tour-note">A fountain appears in the meadow.</p>
+      <div class="tour-actions">
+        <button id="tour-skip" class="btn btn-ghost">skip</button>
+        <button id="tour-prev" class="btn">← back</button>
+        <button id="tour-next" class="btn btn-primary">next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="debug-panel" class="debug-panel" hidden>
+    <div class="debug-head">
+      <h2>Debug</h2>
+      <button id="debug-close" class="btn-icon" aria-label="Close">×</button>
+    </div>
+    <div class="debug-section">
+      <h3>Time</h3>
+      <div class="debug-row">
+        <button id="debug-pause" class="btn">pause</button>
+        <button id="debug-step" class="btn">step</button>
+        <button id="debug-reset" class="btn">reset</button>
+      </div>
+      <div class="debug-row">
+        <label>speed <input id="debug-speed" type="range" min="0.1" max="4" step="0.1" value="1"></label>
+        <span id="debug-speed-value">1.0×</span>
+      </div>
+      <div class="debug-row">
+        <label>time <input id="debug-time" type="number" step="0.1" value="0"></label>
+        <button id="debug-set-time" class="btn">set</button>
+      </div>
+    </div>
+    <div class="debug-section">
+      <h3>Objects</h3>
+      <div id="debug-feature-list" class="debug-feature-list"></div>
+      <p class="debug-hint">click a feature to select it, then use arrow keys to move it (shift = ×10)</p>
+      <div class="debug-row">
+        <button id="debug-delete" class="btn" disabled>delete</button>
+      </div>
+      <div class="debug-row debug-add-row">
+        <select id="debug-add-type"></select>
+        <label>x <input id="debug-add-x" type="number" value="100"></label>
+        <label>y <input id="debug-add-y" type="number" value="200"></label>
+        <button id="debug-add" class="btn">add</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
