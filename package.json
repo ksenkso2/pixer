@@ -8,6 +8,6 @@
     "dev": "node tools/serve.mjs",
     "start": "node tools/serve.mjs",
     "update": "node tools/add-update.mjs",
-    "test": "node tools/test.mjs"
+    "test": "node --test test/*.test.mjs && node tools/test.mjs"
   }
 }

@@ -35,17 +35,52 @@ npm run update -- --file payload.json
 ```
 
 The `date` field is optional (defaults to today). The `id` is derived from the
-date and title. Features must be one of: house, tree, tree2, rock, sign, well,
-garden, fountain, lamp, npc, bird, cloud, flower.
+date and title. Features must be one of the types in the registry — the single
+source of truth, printable with:
+
+```bash
+node -e "import('./features/index.js').then(m => console.log(m.featureTypes().join(', ')))"
+```
+
+Use `--dry-run` to validate a payload without writing anything:
+
+```bash
+npm run update -- --file payload.json --dry-run
+```
 
 ## Test
 
 ```bash
-npm test
+npm test                  # unit tests + e2e
+node --test test/*.test.mjs   # unit tests only (no browser)
 ```
 
-Starts the dev server, opens the game in a headless browser, checks that the
-toast appears, walks the tour, and takes screenshots into `shots/`.
+`npm test` runs the unit tests in `test/` (pure logic: updates pipeline, the
+clock, and the feature registry) and then the headless browser test, which
+starts a dev server, opens the game, checks that the toast appears, walks the
+tour, and takes screenshots into `shots/`.
+
+## Verifying a change didn't shift the world
+
+The drawing is deterministic — every frame is a pure function of `t`, so a
+fixed clock gives a pixel-identical picture:
+
+1. Capture stats before your change at a fixed clock:
+   `agent-browser open http://localhost:4173/` (serve the game first),
+   `agent-browser eval 'window.pixer.time.setTime(12)'`, then evaluate the
+   stats expression in `.omp/skills/verify/SKILL.md`.
+2. Make the change, re-run the same expression at the same `t`, and compare:
+   the non-transparent pixel count must match exactly; mean RGB within ±1.
+
+## Agent skills
+
+The repo ships four agent skills in `.omp/skills/` — read one before the
+matching task:
+
+- `verify` — the gates to run before committing (unit, e2e, golden check)
+- `add-feature` — adding a new feature type (registry, bounds contract)
+- `add-update` — writing a payload and running the CLI
+- `debug-world` — the debug panel and `window.pixer`
 
 ## Debug
 
@@ -79,15 +114,19 @@ Everything is in-memory — nothing persists to `updates.json`.
 
 - `index.html` — the page
 - `style.css` — styles
-- `game.js` — main loop, fetches updates, renders the world, wires the toast and tour
+- `constants.js` — the world dimensions (`WORLD_W`, `WORLD_H`)
+- `noise.js` — the deterministic `hash01` hash shared by world and features
 - `time.js` — the game clock (pause, step, speed, set, reset)
-- `debug.js` — the debug panel (time controls + feature list)
-- `debug-api.js` — the same operations as `window.pixer`, exposed for scripting
-- `features.js` — draws each feature type on the canvas
+- `world.js` — pure scene drawing: sky, sun, hills, ground, path, noise textures, then features (back: cloud/bird)
+- `features/` — one file per feature type (`house.js` … `lantern.js`), each exporting `size`, `draw`, and optional `bounds`; `shared.js` holds the speckle loop and position helpers; `index.js` builds the registry (`featureTypes()`, `drawFeature()`, `featureBounds()`)
 - `sprites.js` — pixel-art sprites and the renderer
-- `updates.js` — fetches and diffs updates (compares with localStorage)
-- `tour.js` — the light tour overlay (spotlight + card)
+- `updates.js` — fetches, sorts, and diffs updates (compares with localStorage); pure helpers with injectable args
+- `tour.js` — the light tour overlay (spotlight + card); consumes `featureBounds`
+- `debug.js` — the debug panel (time controls + feature list); types via `featureTypes()`
+- `debug-api.js` — the same operations as `window.pixer`, exposed for scripting
+- `game.js` — orchestrator: DOM refs, state, `load()`, the loop, toast/changelog/feature-card wiring
 - `updates.json` — the updates (the source of truth)
 - `tools/serve.mjs` — tiny zero-dependency dev server
-- `tools/add-update.mjs` — CLI to add an update
+- `tools/add-update.mjs` — CLI to add an update (`--dry-run` validates without writing)
 - `tools/test.mjs` — headless browser test
+- `test/` — unit tests (`node --test test/*.test.mjs`)

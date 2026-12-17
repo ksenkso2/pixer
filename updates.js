@@ -7,6 +7,12 @@
 const LAST_SEEN_KEY = 'pixer.lastSeen';
 const DEFAULT_UPDATES_URL = 'updates.json';
 
+// Sort updates by date (oldest first). The single sorting routine — used by
+// fetchUpdates and anywhere else that needs an ordered list.
+export function sortUpdates(list) {
+  return list.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
 export function updatesUrl() {
   const params = new URLSearchParams(window.location.search);
   return params.get('updates') || DEFAULT_UPDATES_URL;
@@ -19,7 +25,7 @@ export async function fetchUpdates() {
   const data = await res.json();
   const list = Array.isArray(data) ? data : data.updates;
   if (!Array.isArray(list)) throw new Error('updates file has no "updates" array');
-  return list.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return sortUpdates(list);
 }
 
 export function lastSeenId() {
@@ -34,20 +40,22 @@ export function newestUpdate(updates) {
   return updates.length ? updates[updates.length - 1] : null;
 }
 
-export function unseenUpdates(updates) {
-  const seen = lastSeenId();
-  if (!seen) return updates;
-  const idx = updates.findIndex((u) => u.id === seen);
+// Updates the user has not seen yet. Defaults to the live localStorage value —
+// pass seenId explicitly in tests.
+export function unseenUpdates(updates, seenId = lastSeenId()) {
+  if (!seenId) return updates;
+  const idx = updates.findIndex((u) => u.id === seenId);
   if (idx === -1) return updates;
   return updates.slice(idx + 1);
 }
 
-export function worldAgeDays(updates) {
+// Days since the first update. Defaults to the live clock — pass now
+// explicitly in tests.
+export function worldAgeDays(updates, now = new Date()) {
   if (!updates.length) return 0;
   const first = updates[0].date;
-  const today = new Date();
   const start = new Date(first + 'T00:00:00');
-  const days = Math.floor((today - start) / 86400000);
+  const days = Math.floor((now - start) / 86400000);
   return Math.max(0, days);
 }
 

@@ -6,14 +6,7 @@
 // clock, and list, select, move, delete and add features — so the world can
 // be debugged and improved without reading code or guessing.
 
-const FEATURE_TYPES = [
-  'house', 'tree', 'tree2', 'rock', 'sign', 'well', 'garden',
-  'fountain', 'lamp', 'npc', 'bird', 'cloud', 'flower',
-  'pond', 'duck', 'butterfly',
-  'mushroom', 'bush', 'cat',
-  'flag', 'sunflower', 'snail',
-  'fence', 'bench', 'lantern',
-];
+import { featureTypes } from './features/index.js';
 
 export function initDebugPanel({ api }) {
   const panel = document.getElementById('debug-panel');
@@ -35,7 +28,7 @@ export function initDebugPanel({ api }) {
   let selectedIndex = null;
 
   // populate the add-type select
-  for (const type of FEATURE_TYPES) {
+  for (const type of featureTypes()) {
     const opt = document.createElement('option');
     opt.value = type;
     opt.textContent = type;

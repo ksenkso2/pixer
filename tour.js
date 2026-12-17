@@ -2,7 +2,7 @@
 // The spotlight tracks the feature's actual position every frame, so moving
 // features (bird, cloud, NPC) are followed as they move.
 
-import { featureBounds } from './features.js';
+import { featureBounds } from './features/index.js';
 
 const overlay = () => document.getElementById('tour-overlay');
 const spotlight = () => document.getElementById('tour-spotlight');
