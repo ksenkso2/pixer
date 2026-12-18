@@ -1,0 +1,3 @@
+[submodule ".omp/skills/pxl-pixel-art"]
+	path = .omp/skills/pxl-pixel-art
+	url = https://github.com/crsolver/claude-pxl.git
