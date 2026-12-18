@@ -6,6 +6,10 @@ export function draw(ctx, feature, t) {
   const { x, y } = feature;
   // tail swish — animated
   const tail = catTail(feature, t);
+  // head bob — same tempo and phase as the tail; dips down into the body,
+  // never up — the head always stays attached (no detached-head gap)
+  const headBob = Math.round(Math.sin(t * 2) * 0.5 + 0.5);
+  const headY = y + headBob;
   // body — sitting, with stripes
   ctx.fillStyle = '#4a4a5a';
   ctx.fillRect(x + 4, y + 8, 12, 10);
@@ -16,21 +20,21 @@ export function draw(ctx, feature, t) {
   ctx.fillRect(x + 4, y + 16, 12, 1);
   // head
   ctx.fillStyle = '#4a4a5a';
-  ctx.fillRect(x + 6, y, 8, 8);
+  ctx.fillRect(x + 6, headY, 8, 8);
   // ears
-  ctx.fillRect(x + 6, y - 2, 3, 3);
-  ctx.fillRect(x + 11, y - 2, 3, 3);
+  ctx.fillRect(x + 6, headY - 2, 3, 3);
+  ctx.fillRect(x + 11, headY - 2, 3, 3);
   // ear inner — lighter
   ctx.fillStyle = '#6a6a7a';
-  ctx.fillRect(x + 7, y - 1, 1, 1);
-  ctx.fillRect(x + 12, y - 1, 1, 1);
+  ctx.fillRect(x + 7, headY - 1, 1, 1);
+  ctx.fillRect(x + 12, headY - 1, 1, 1);
   // eyes
   ctx.fillStyle = '#ffd76a';
-  ctx.fillRect(x + 7, y + 3, 2, 2);
-  ctx.fillRect(x + 11, y + 3, 2, 2);
+  ctx.fillRect(x + 7, headY + 3, 2, 2);
+  ctx.fillRect(x + 11, headY + 3, 2, 2);
   // nose
   ctx.fillStyle = '#c96f4a';
-  ctx.fillRect(x + 9, y + 5, 2, 1);
+  ctx.fillRect(x + 9, headY + 5, 2, 1);
   // tail — animated, with tip
   ctx.fillStyle = '#4a4a5a';
   ctx.fillRect(x + 16, y + 10 + tail, 3, 8);
@@ -40,6 +44,10 @@ export function draw(ctx, feature, t) {
 }
 
 export function bounds(feature, t) {
-  // ears are drawn at y - 2; the tail is drawn to y + 18 + 3
-  return { x: feature.x, y: feature.y - 2, w: 20, h: 23 };
+  // ears at the live head position; the tail tip at the live tail position
+  const headBob = Math.round(Math.sin(t * 2) * 0.5 + 0.5);
+  const tail = catTail(feature, t);
+  const top = feature.y - 2 + headBob;
+  const bottom = feature.y + 19 + tail;
+  return { x: feature.x, y: top, w: 20, h: bottom - top };
 }

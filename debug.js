@@ -30,6 +30,7 @@ export function initDebugPanel({ api }) {
   function setPanel(open) {
     panel.hidden = !open;
     toggleBtn?.classList.toggle('active', open);
+    toggleBtn?.setAttribute('aria-pressed', String(open));
     if (open) {
       renderFeatureList();
       updateTimeDisplay();

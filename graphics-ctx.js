@@ -11,7 +11,7 @@ export function parseColor(value) {
   if (typeof value === 'number') return { color: value, alpha: 1 };
   const m = /^#([0-9a-fA-F]{6})$/.exec(value);
   if (m) return { color: parseInt(m[1], 16), alpha: 1 };
-  const mm = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(value);
+  const mm = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+(?:e[+-]?\d+)?)\s*)?\)$/.exec(value);
   if (mm) {
     const color = (Number(mm[1]) << 16) | (Number(mm[2]) << 8) | Number(mm[3]);
     const alpha = mm[4] === undefined ? 1 : Number(mm[4]);
@@ -28,7 +28,7 @@ export function makeGraphicsCtx(graphics, opts = {}) {
   let lastColor = null;
   let lastAlpha = null;
 
-  return {
+  const shim = {
     set fillStyle(value) {
       const { color: c, alpha } = parseColor(value);
       color = c;
@@ -53,4 +53,6 @@ export function makeGraphicsCtx(graphics, opts = {}) {
       graphics.fillRect(x + translateX, y + translateY, w, h);
     },
   };
+  shim._graphics = graphics;
+  return shim;
 }

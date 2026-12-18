@@ -27,6 +27,7 @@ import * as snail from './snail.js';
 import * as fence from './fence.js';
 import * as bench from './bench.js';
 import * as lantern from './lantern.js';
+import { depthScale } from './shared.js';
 
 const FEATURES = {
   house,
@@ -69,7 +70,17 @@ export function drawFeature(ctx, feature, t) {
   return entry.draw(ctx, feature, t);
 }
 
-export function featureBounds(feature, t) {
+// Sky-borne features (birds, clouds) have no depth — never scaled, never in the
+// ground rerank.
+const SKY_BORNE = new Set(['bird', 'cloud']);
+
+export function isSkyBorne(feature) {
+  return SKY_BORNE.has(feature.type);
+}
+
+// Unscaled bounds — the raw draw/bounds rect before any depth scaling. This is
+// the one owner of the anchor math; featureBounds scales it.
+export function unscaledBounds(feature, t) {
   const entry = FEATURES[feature.type];
   if (!entry) {
     console.warn('unknown feature type:', feature.type);
@@ -78,4 +89,16 @@ export function featureBounds(feature, t) {
   if (typeof entry.bounds === 'function') return entry.bounds(feature, t);
   const { w, h } = entry.size;
   return { x: feature.x, y: feature.y, w, h };
+}
+
+// Feet-anchored depth scaling — the one owner of the depth rule.
+export function featureBounds(feature, t) {
+  const b = unscaledBounds(feature, t);
+  if (SKY_BORNE.has(feature.type)) return b;
+  const feetX = b.x + b.w / 2;
+  const feetY = b.y + b.h;
+  const scale = depthScale(feetY);
+  const w = b.w * scale;
+  const h = b.h * scale;
+  return { x: feetX - w / 2, y: feetY - h, w, h };
 }

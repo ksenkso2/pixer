@@ -82,7 +82,7 @@
         {
           "type": "flower",
           "x": 400,
-          "y": 200,
+          "y": 211,
           "color": "#ff7eb6",
           "label": "The flower",
           "note": "A flower that sways gently in the breeze."
@@ -97,8 +97,8 @@
       "features": [
         {
           "type": "well",
-          "x": 50,
-          "y": 195,
+          "x": 160,
+          "y": 163,
           "label": "The well",
           "note": "A well appears in the meadow."
         },
@@ -147,8 +147,8 @@
         },
         {
           "type": "butterfly",
-          "x": 400,
-          "y": 190,
+          "x": 430,
+          "y": 220,
           "label": "The butterfly",
           "note": "A butterfly flutters above the flowers.",
           "color": "#ff7eb6"
@@ -170,8 +170,8 @@
         },
         {
           "type": "bush",
-          "x": 140,
-          "y": 210,
+          "x": 205,
+          "y": 181,
           "label": "The bush",
           "note": "A bush appears in the meadow."
         },
@@ -200,8 +200,8 @@
         },
         {
           "type": "sunflower",
-          "x": 120,
-          "y": 200,
+          "x": 85,
+          "y": 201,
           "label": "The sunflower",
           "note": "A sunflower sways in the meadow."
         },

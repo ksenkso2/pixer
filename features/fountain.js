@@ -29,7 +29,7 @@ export function draw(ctx, feature, t) {
     const phase = (t * 3 + i * 0.7) % 1;
     const spread = (i - 3.5) * 4;
     const fallX = x + 22 + spread * phase;
-    const fallY = y - 6 + phase * 16;
+    const fallY = y - 6 + phase * phase * 18;
     if (phase < 0.85) {
       ctx.fillRect(Math.round(fallX), Math.round(fallY), 2, 2);
     }

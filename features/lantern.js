@@ -1,3 +1,5 @@
+import { nightAlpha } from './shared.js';
+
 export const size = { w: 14, h: 22 };
 
 export function draw(ctx, feature, t) {
@@ -13,7 +15,8 @@ export function draw(ctx, feature, t) {
   ctx.fillStyle = '#3a3a4a';
   ctx.fillRect(x + 3, y + 2, 9, 1);
   // light
-  const glow = 0.6 + Math.sin(t * 3) * 0.25;
+  const glow = (0.6 + Math.sin(t * 3) * 0.25) * nightAlpha(t);
+  if (glow < 0.02) return; // day — dark silhouette, post + head only
   ctx.fillStyle = `rgba(255, 224, 138, ${glow})`;
   ctx.fillRect(x + 4, y + 3, 7, 4);
   // light detail — inner bright spot

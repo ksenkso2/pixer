@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { featureTypes, drawFeature, featureBounds } from '../features/index.js';
+import { depthScale } from '../features/shared.js';
 import {
   birdPosition,
   cloudPosition,
@@ -76,19 +77,33 @@ test('static types (no custom bounds) bound exactly to their size', async () => 
   for (const type of featureTypes()) {
     const m = await mod(type);
     if (typeof m.bounds === 'function') continue; // moving types have custom bounds
-    const b = featureBounds({ type, x: 10, y: 20 }, 0);
-    assert.deepEqual(b, { x: 10, y: 20, w: m.size.w, h: m.size.h }, `${type} bounds equal its size`);
+    const feature = { type, x: 10, y: 20 };
+    const b = featureBounds(feature, 0);
+    const w0 = m.size.w, h0 = m.size.h;
+    const feetX = 10 + w0 / 2;
+    const feetY = 20 + h0;
+    const scale = depthScale(feetY);
+    const w = w0 * scale, h = h0 * scale;
+    assert.deepEqual(b, { x: feetX - w / 2, y: feetY - h, w, h }, `${type} bounds equal scaled size`);
   }
 });
 
-test('cat bounds cover the drawn region (ears at y-2, tail to y+21)', () => {
+test('cat bounds track the live head bob and tail tip', () => {
   const feature = { type: 'cat', x: 180, y: 230 };
   for (const t of T_VALUES) {
+    const headBob = Math.round(Math.sin(t * 2) * 0.5 + 0.5);
+    const tail = catTail(feature, t);
     const b = featureBounds(feature, t);
-    assert.equal(b.x, 180);
-    assert.equal(b.y, 228);
-    assert.equal(b.w, 20);
-    assert.equal(b.y + b.h, 251); // bottom edge covers the tail tip at y+21
+    const top = feature.y - 2 + headBob;
+    const bottom = feature.y + 19 + tail;
+    const feetX = feature.x + 10;
+    const feetY = bottom;
+    const scale = depthScale(feetY);
+    const w = 20 * scale, h = (bottom - top) * scale;
+    assert.equal(b.x, feetX - w / 2);
+    assert.equal(b.y, feetY - h);
+    assert.equal(b.w, w);
+    assert.equal(b.y + b.h, feetY); // bottom edge covers the tail tip (feet anchor preserved)
   }
 });
 
@@ -97,10 +112,22 @@ test('butterfly bounds cover the antennae (drawn at by-2)', () => {
   for (const t of T_VALUES) {
     const pos = butterflyPosition(feature, t);
     const b = featureBounds(feature, t);
-    assert.equal(b.x, pos.x);
-    assert.equal(b.y, pos.y - 2);
-    assert.equal(b.w, 12);
-    assert.equal(b.y + b.h, pos.y + 4); // spans to the body bottom
+    const feetX = pos.x + 6;
+    const feetY = pos.y + 4;
+    const scale = depthScale(feetY);
+    const w = 12 * scale, h = 6 * scale;
+    assert.equal(b.x, feetX - w / 2);
+    assert.equal(b.y, feetY - h);
+    assert.equal(b.w, w);
+    assert.equal(b.y + b.h, feetY); // spans to the body bottom (feet anchor preserved)
+  }
+});
+
+test('bird y-arc stays within [20, 90]', () => {
+  const feature = { type: 'bird', x: 0, y: 40 };
+  for (let t = 0; t < 60; t += 0.25) {
+    const pos = birdPosition(feature, t);
+    assert.ok(pos.y >= 20 && pos.y <= 90, `y clamped (t=${t})`);
   }
 });
 
@@ -134,13 +161,35 @@ test('npc draw and bounds use the shared npcPosition helper', () => {
   const feature = { type: 'npc', x: 160, y: 185 };
   for (const t of T_VALUES) {
     const pos = npcPosition(feature, t);
+    const bob = Math.round(Math.sin(t * 6 + feature.x * 1.3));
     const { ctx, calls } = stubCtx();
     drawFeature(ctx, feature, t);
     assert.ok(
-      calls.some((c) => c.x === pos.x + 4 && c.y === pos.y + 8 && c.w === 10 && c.h === 10),
+      calls.some((c) => c.x === pos.x + 4 && c.y === pos.y + 8 + bob && c.w === 10 && c.h === 10),
       `body not drawn at helper position (t=${t})`);
-    assert.deepEqual(featureBounds(feature, t), { x: pos.x, y: pos.y, w: 18, h: 26 });
+    const feetX = pos.x + 9;
+    const feetY = pos.y + 26;
+    const scale = depthScale(feetY);
+    const w = 18 * scale, h = 26 * scale;
+    assert.deepEqual(featureBounds(feature, t), { x: feetX - w / 2, y: feetY - h, w, h });
   }
+});
+
+test('npc roams inside its zone with eased speed and facing', () => {
+  const feature = { type: 'npc', x: 160, y: 185 };
+  let minX = Infinity, maxX = -Infinity;
+  for (let t = 0; t < 120; t += 0.5) {
+    const pos = npcPosition(feature, t);
+    minX = Math.min(minX, pos.x);
+    maxX = Math.max(maxX, pos.x);
+    assert.ok(pos.x >= 0 && pos.x + 18 <= 480 - 18 + 18, `x in bounds (t=${t})`);
+    assert.ok(pos.x >= 100 && pos.x <= 220, `x inside the roam zone (t=${t})`);
+    assert.equal(pos.y, feature.y, `y fixed (t=${t})`);
+    const facingOk = pos.x !== 160; // position not pinned
+    assert.ok(typeof pos.facing === 'number');
+  }
+  const range = maxX - minX;
+  assert.ok(range > 20, `x actually moves (range ${range})`);
 });
 
 test('duck draw and bounds use the shared duckPosition helper', () => {
@@ -153,7 +202,11 @@ test('duck draw and bounds use the shared duckPosition helper', () => {
       calls.some((c) => c.x === pos.x && c.y === pos.y && c.w === 10 && c.h === 5),
       `body not drawn at helper position (t=${t})`);
     const headLeft = pos.facing > 0 ? pos.x : pos.x - 6;
-    assert.deepEqual(featureBounds(feature, t), { x: headLeft, y: pos.y - 2, w: 16, h: 7 });
+    const feetX = headLeft + 8;
+    const feetY = pos.y + 5;
+    const scale = depthScale(feetY);
+    const w = 16 * scale, h = 7 * scale;
+    assert.deepEqual(featureBounds(feature, t), { x: feetX - w / 2, y: feetY - h, w, h });
   }
 });
 
@@ -161,13 +214,32 @@ test('snail draw and bounds use the shared snailPosition helper', () => {
   const feature = { type: 'snail', x: 360, y: 250 };
   for (const t of T_VALUES) {
     const pos = snailPosition(feature, t);
+    const lean = Math.round(Math.sin(t * Math.PI));
     const { ctx, calls } = stubCtx();
     drawFeature(ctx, feature, t);
     assert.ok(
-      calls.some((c) => c.x === pos.x && c.y === pos.y + 5 && c.w === 14 && c.h === 5),
+      calls.some((c) => c.x === pos.x + lean && c.y === pos.y + 5 && c.w === 14 && c.h === 5),
       `body not drawn at helper position (t=${t})`);
-    assert.deepEqual(featureBounds(feature, t), { x: pos.x, y: pos.y, w: 18, h: 10 });
+    const feetX = (pos.x - 1) + 10;
+    const feetY = pos.y + 10;
+    const scale = depthScale(feetY);
+    const w = 20 * scale, h = 10 * scale;
+    assert.deepEqual(featureBounds(feature, t), { x: feetX - w / 2, y: feetY - h, w, h });
   }
+});
+
+test('snail roams inside its zone', () => {
+  const feature = { type: 'snail', x: 360, y: 250 };
+  let minX = Infinity, maxX = -Infinity;
+  for (let t = 0; t < 120; t += 0.5) {
+    const pos = snailPosition(feature, t);
+    minX = Math.min(minX, pos.x);
+    maxX = Math.max(maxX, pos.x);
+    assert.ok(pos.x >= 330 && pos.x <= 390, `x inside the roam zone (t=${t})`);
+    assert.equal(pos.y, feature.y, `y fixed (t=${t})`);
+    assert.ok(typeof pos.facing === 'number');
+  }
+  assert.ok(maxX - minX > 10, `x actually moves (range ${maxX - minX})`);
 });
 
 test('butterfly draw uses the shared butterflyPosition helper', () => {
@@ -199,5 +271,9 @@ test('unknown types draw and bound without crashing', () => {
   const { ctx } = stubCtx();
   assert.doesNotThrow(() => drawFeature(ctx, feature, 0));
   const b = featureBounds(feature, 0);
-  assert.deepEqual(b, { x: 10, y: 20, w: 24, h: 24 });
+  const feetX = 10 + 12;
+  const feetY = 20 + 24;
+  const scale = depthScale(feetY);
+  const w = 24 * scale, h = 24 * scale;
+  assert.deepEqual(b, { x: feetX - w / 2, y: feetY - h, w, h });
 });

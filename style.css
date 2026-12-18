@@ -176,7 +176,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   --btn-shadow: rgba(20, 16, 28, 0.55);
   background: var(--accent);
   border-color: var(--panel-edge);
-  color: #fff;
+  color: #2b2118;
 }
 
 .btn-primary:hover { background: var(--accent-dark); }

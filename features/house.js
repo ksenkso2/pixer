@@ -1,11 +1,17 @@
 import { SPRITES, drawSprite } from '../sprites.js';
-import { hash01 } from './shared.js';
+import { hash01, nightAlpha } from './shared.js';
 
 export const size = { w: 38, h: 38 };
 
-export function draw(ctx, feature) {
+export function draw(ctx, feature, t) {
   const sprite = SPRITES.house;
   drawSprite(ctx, sprite, feature.x, feature.y, 2);
+  // windows lit at night — glow over the guard region only
+  if (nightAlpha(t) > 0.35) {
+    ctx.fillStyle = '#ffe08a';
+    ctx.fillRect(feature.x + 8, feature.y + 18, 4, 4);
+    ctx.fillRect(feature.x + 24, feature.y + 18, 4, 4);
+  }
   // wall speckles — subtle texture on the walls, not on the door or windows
   for (let i = 0; i < 12; i++) {
     const sx = feature.x + 4 + (i * 5) % 30;
