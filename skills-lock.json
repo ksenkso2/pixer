@@ -175,6 +175,78 @@
       "sourceUrl": "https://phaser.io",
       "wellKnownDigest": "sha256:1dff9bf2da7f9e41007ae1bfdc36612ddc3c9a5d36ab09e99f2db01525afd36e"
     },
+    "spritefusion-8-directions": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "17ce44d85932c3d077ab92145b17411860f33d4daf689e8a92b150d1f6cc886e",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-8-directions/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-animation": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "d70cd865357549b047b24e191853651cb122716f033090c7e4108d06d984d7ac",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-animation/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-godot": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "3a810bb22e759cc493f2be8f34790624dd06b5af6c7616a48d68eed38a936099",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-godot/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-normal-maps": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "d192e28c0e035463dd2745779e07b86146efe2b66fd8b0267b7010ed76deb373",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-normal-maps/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-palettes": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "8d85b820445b77dfa00ac5226193848fd91accd3e6e8f9caa6be61634b24b680",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-palettes/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-pixel-art": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "a5819f5e900bc28fbd2d1b2a5d7509a0f21c8d92060f6532b565d2770b669a4f",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-pixel-art/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-pixel-vfx": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "b997c83c32e7273f7713590c87db7ac5db508bc7103244590be07ef113549c56",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-pixel-vfx/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-style-consistency": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "8ab2fb10fa6aaf5660d70f2f5222c22f5d66b1a3ff4cb3efced0c5d326767e1d",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-style-consistency/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
+    "spritefusion-unity": {
+      "commit": "5c59a4c64612b34fa11c21feec49f04b9d5a5abc",
+      "computedHash": "bf1a32854e052e6e18533255008059ef1453f6ca86066d8a87b31a2b4460d5fb",
+      "installMode": "copy",
+      "skillPath": "skills/spritefusion-unity/SKILL.md",
+      "source": "Sprite-Fusion/spritefusion-skills",
+      "sourceType": "github"
+    },
     "sprites-and-images": {
       "computedHash": "fbe907d4153119943c27b3a8510117dd2ed5585e1bdc2b47477023105fb8f897",
       "source": "phaser.io",
