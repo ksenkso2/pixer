@@ -1,6 +1,8 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to coding agents (e.g. Claude Code, omp) when working with code in this repository.
+
+When a task is done, commit the changes without asking the user first — one commit per task, only the changes made for that task.
 
 ## Commands
 
@@ -52,7 +54,7 @@ Drive it with `agent-browser eval 'window.pixer.time.pause()'`, `agent-browser e
 
 ## Agent skills and golden check
 
-Four agent skills live in `.omp/skills/`: `verify` (the gates before committing), `add-feature`, `add-update`, `debug-world`. Read one before the matching task.
+Five agent skills live in `.omp/skills/`: `verify` (the gates before committing), `add-feature`, `add-update`, `debug-world`, and `pxl-pixel-art` (pixel-art DSL — sprites, scenes, sheets, GIFs; vendored copy of https://github.com/crsolver/claude-pxl). Read one before the matching task.
 
 For a deterministic screenshot (or a golden check of a drawing change): `agent-browser open http://localhost:4173/`, `agent-browser eval 'window.pixer.time.setTime(12)'`, then evaluate the stats expression from the verify skill and compare against a baseline captured from an unmodified checkout (pixel count exact, mean RGB ±1). The world is a pure function of `t`, so a fixed `t` gives a pixel-identical picture.
 
