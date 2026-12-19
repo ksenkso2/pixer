@@ -208,11 +208,12 @@ export function bakeStaticPath() {
     const right = Math.round(302 + 32 * k * k);
     ctx.fillStyle = lerpColor('#e0c090', '#c9a06a', k);
     ctx.fillRect(left, y, right - left, 1);
-    // worn center strip
-    const cl = Math.round(262 + 12 * k);
-    const cr = Math.round(288 + 12 * k);
+    // worn center strip — centered on the path and widening with it, so
+    // it keeps the same fraction of the road width (perspective)
+    const center = (left + right) / 2;
+    const half = (right - left) * 0.22;
     ctx.fillStyle = '#e8cda0';
-    ctx.fillRect(cl, y, cr - cl, 1);
+    ctx.fillRect(Math.round(center - half), y, Math.round(half * 2), 1);
     // dark edge pixels
     ctx.fillStyle = '#a87f4e';
     ctx.fillRect(left, y, 1, 1);
@@ -269,14 +270,16 @@ function drawSun(ctx, t) {
     : lerpColor('#ffc84d', '#fff3b0', (day - 0.5) / 0.5);
   const spot = lerpColor('#d95f2e', '#e8a84a', day);
   const highlight = lerpColor('#ffb37a', '#fff7d0', day);
-  // opaque stepped glow rings — solid pale rings, no alpha
-  for (const [r, col] of [[26, lerpColor(disc, '#ffffff', 0.55)], [19, lerpColor(disc, '#ffffff', 0.35)], [14, lerpColor(disc, '#ffffff', 0.18)]]) {
-    ctx.fillStyle = col;
+  // stepped glow rings — integer rows, low alpha so the core stays brightest
+  for (const [r, alpha] of [[26, 0.10], [19, 0.16], [14, 0.22]]) {
+    ctx.globalAlpha = alpha * (0.25 + day * 0.75);
+    ctx.fillStyle = disc;
     for (let dy = -r; dy <= r; dy++) {
       const w = Math.round(2 * Math.sqrt(r * r - dy * dy));
       ctx.fillRect(Math.round(cx - w / 2), cy + dy, w, 1);
     }
   }
+  ctx.globalAlpha = 1;
   // disc — proper stepped circle, 1px bands
   ctx.fillStyle = disc;
   const r = 10;
