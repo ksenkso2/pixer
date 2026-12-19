@@ -15,7 +15,7 @@ import Phaser from './node_modules/phaser/dist/phaser.esm.js';
 import { time } from './time.js';
 import { worldState } from './world-state.js';
 import { makeGraphicsCtx } from './graphics-ctx.js';
-import { CONTENT_OFFSET_X } from './constants.js';
+import { CONTENT_OFFSET_X, DEVICE_SCALE } from './constants.js';
 import {
   bakeStaticBase,
   bakeStaticPath,
@@ -45,13 +45,13 @@ export class WorldScene extends Phaser.Scene {
     this.pathImage = this.add.image(0, 0, 'world-path').setOrigin(0).setDepth(3);
     this.night = this.add.graphics().setDepth(4);
     // Sky-borne features — shared object, drawn behind the ground layer.
-    this.skyFeatures = this.add.graphics().setDepth(5).setPosition(CONTENT_OFFSET_X, 0);
+    this.skyFeatures = this.add.graphics().setDepth(5).setPosition(CONTENT_OFFSET_X * DEVICE_SCALE, 0);
     // Ground features — pool of per-feature Graphics objects (keyed by the
     // feature's index in worldState.features, reconciled every frame).
     this.groundLayers = new Map();
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) => {
-      if (worldState.onPointerDown) worldState.onPointerDown(pointer.x - CONTENT_OFFSET_X, pointer.y);
+      if (worldState.onPointerDown) worldState.onPointerDown(pointer.x / DEVICE_SCALE - CONTENT_OFFSET_X, pointer.y / DEVICE_SCALE);
     });
   }
 
@@ -60,7 +60,7 @@ export class WorldScene extends Phaser.Scene {
   // features: a per-feature Graphics with the feet-anchored transform.
   prepare(feature, index, bounds, feet, scale) {
     if (feet === null) {
-      return makeGraphicsCtx(this.skyFeatures);
+      return makeGraphicsCtx(this.skyFeatures, { scale: DEVICE_SCALE });
     }
     const { feetX, feetY, depthOffset = 0 } = feet;
     let graphics = this.groundLayers.get(index);
@@ -74,23 +74,23 @@ export class WorldScene extends Phaser.Scene {
     graphics
       .clear()
       .setScale(scale)
-      .setPosition(CONTENT_OFFSET_X + feetX - feetX * scale, feetY - feetY * scale)
+      .setPosition(DEVICE_SCALE * (CONTENT_OFFSET_X + feetX - feetX * scale), DEVICE_SCALE * (feetY - feetY * scale))
       // nearer features (larger feet Y) render on top.
       .setDepth(10 + Math.round(feetY) + depthOffset);
-    return makeGraphicsCtx(graphics);
+    return makeGraphicsCtx(graphics, { scale: DEVICE_SCALE });
   }
 
   update() {
     const t = time.getTime(performance.now());
 
     this.sky.clear();
-    drawSkyLayer(makeGraphicsCtx(this.sky), t);
+    drawSkyLayer(makeGraphicsCtx(this.sky, { scale: DEVICE_SCALE }), t);
 
     this.grass.clear();
-    drawGrassLayer(makeGraphicsCtx(this.grass), t);
+    drawGrassLayer(makeGraphicsCtx(this.grass, { scale: DEVICE_SCALE }), t);
 
     this.night.clear();
-    drawWorldNight(makeGraphicsCtx(this.night), t);
+    drawWorldNight(makeGraphicsCtx(this.night, { scale: DEVICE_SCALE }), t);
 
     this.skyFeatures.clear();
 

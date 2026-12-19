@@ -1,9 +1,10 @@
-import { nightAlpha } from './shared.js';
+import { nightAlpha, shadow } from './shared.js';
 
 export const size = { w: 14, h: 22 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
+  shadow(ctx, x + 2, y + 22, 12);
   // post — with texture
   ctx.fillStyle = '#4a4a5a';
   ctx.fillRect(x + 6, y + 8, 3, 14);

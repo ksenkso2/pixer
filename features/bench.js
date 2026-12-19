@@ -1,7 +1,10 @@
+import { shadow } from './shared.js';
+
 export const size = { w: 28, h: 16 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
+  shadow(ctx, x, y + 16, 28);
   // back — with texture
   ctx.fillStyle = '#7a4a2e';
   ctx.fillRect(x, y, 28, 3);

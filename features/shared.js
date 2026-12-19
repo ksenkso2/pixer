@@ -21,6 +21,19 @@ export function speckles(ctx, x, y, count, areaW, areaH, stepX, stepY, light, da
   }
 }
 
+// Soft ground shadow: three stepped, translucent bands under a feature's
+// feet. Draw first, before the feature itself. yBottom is the feet line.
+export function shadow(ctx, x, yBottom, w) {
+  const a = ctx.globalAlpha;
+  ctx.globalAlpha = 0.16;
+  ctx.fillStyle = '#1e3a14';
+  ctx.fillRect(x, yBottom - 1, w, 1);
+  ctx.fillRect(x + w * 0.08, yBottom, w * 0.84, 1);
+  ctx.globalAlpha = 0.10;
+  ctx.fillRect(x - 1.5, yBottom + 1, w + 3, 1);
+  ctx.globalAlpha = a;
+}
+
 export function birdPosition(feature, t) {
   const span = WORLD_W + 60;
   const progress = ((t * 30 + feature.x * 7) % span) - 30;

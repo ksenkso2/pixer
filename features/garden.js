@@ -1,9 +1,10 @@
 import { SPRITES, drawSprite } from '../sprites.js';
-import { speckles } from './shared.js';
+import { speckles, shadow } from './shared.js';
 
 export const size = { w: 48, h: 16 };
 
 export function draw(ctx, feature, t) {
+  shadow(ctx, feature.x, feature.y + 16, 48);
   const sprite = SPRITES.garden;
   drawSprite(ctx, sprite, feature.x, feature.y, 2);
   // dirt speckles — darker and lighter spots in the dirt

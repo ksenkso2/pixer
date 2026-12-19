@@ -1,7 +1,10 @@
+import { shadow } from './shared.js';
+
 export const size = { w: 10, h: 14 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
+  shadow(ctx, x + 1, y + 14, 8);
   const sway = Math.round(Math.sin(t * 2 + feature.x) * 1.5);
   // stem — with texture
   ctx.fillStyle = '#3e7c3a';

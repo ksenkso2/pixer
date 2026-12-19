@@ -13,7 +13,7 @@
 //   sky+sun → static base (hills + ground) → grass → static path → features
 
 import { hash01 } from './noise.js';
-import { WORLD_W, WORLD_H, CANVAS_W, CONTENT_OFFSET_X } from './constants.js';
+import { WORLD_W, WORLD_H, CANVAS_W, CONTENT_OFFSET_X, DEVICE_SCALE, DEVICE_W, DEVICE_H } from './constants.js';
 import { drawFeature, unscaledBounds, isSkyBorne } from './features/index.js';
 import { depthScale } from './features/shared.js';
 
@@ -80,7 +80,11 @@ function drawNoise(ctx, surface, y0, y1, density, lightColor, darkColor, fadeTop
 }
 
 function lerpColor(c1, c2, t) {
-  const p = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  const p = (c) => {
+    const m = /^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\)$/.exec(c);
+    if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+    return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  };
   const [r1, g1, b1] = p(c1);
   const [r2, g2, b2] = p(c2);
   const r = Math.round(r1 + (r2 - r1) * t);
@@ -108,108 +112,97 @@ function drawRects(ctx, rects) {
 
 // ── static bakes (one-time, real canvas 2D) ──
 
-function drawHills(ctx) {
-  // the hills are drawn in the content region (centered in the canvas) — the
-  // empty margins show plain sky and grass.
-  ctx.save();
-  ctx.translate(CONTENT_OFFSET_X, 0);
-  // back hill — stepped
-  ctx.fillStyle = '#b7d283';
-  drawRects(ctx, BACK_HILL_RECTS);
-  // per-surface noise on the hills
-  clipToRects(ctx, BACK_HILL_RECTS);
-  drawNoise(ctx, 'hills', 150, 180, 0.08, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.10)', 0, WORLD_W);
-  ctx.restore();
-  // back hill speckles — varied sizes and colors, only on the hills
-  clipToRects(ctx, BACK_HILL_RECTS);
-  for (let i = 0; i < 60; i++) {
-    const x = (i * 31 + 5) % WORLD_W;
-    const y = 150 + (i * 11) % 29;
-    const n = hash01(x, y);
-    if (n > 0.6) {
-      ctx.fillStyle = '#8fbf5e';
-      ctx.fillRect(x, y, 3, 2);
-    } else if (n > 0.3) {
-      ctx.fillStyle = '#a5cd73';
-      ctx.fillRect(x, y, 2, 2);
-    } else {
-      ctx.fillStyle = '#a5cd73';
-      ctx.fillRect(x, y, 2, 1);
-    }
-  }
-  // haze strip across the bottom of the back hill band, clipped to the back hills
-  clipToRects(ctx, BACK_HILL_RECTS);
-  ctx.fillStyle = 'rgba(240,216,152,0.22)';
-  ctx.fillRect(0, 150, WORLD_W, 30);
-  ctx.restore();
-  ctx.restore();
+// Smooth hill silhouettes — sampled every 2 logical px (1 device px at 2x),
+// so ridgelines roll instead of stair-stepping.
+const backHillY = (x) => 162 + Math.sin(x * 0.021 + 1.3) * 6 + Math.sin(x * 0.047 + 0.4) * 3;
+const frontHillY = (x) => 168 + Math.sin(x * 0.017 + 4.0) * 7 + Math.sin(x * 0.052 + 2.1) * 3.5;
 
-  // front hill — stepped
-  ctx.fillStyle = '#93cb5d';
-  drawRects(ctx, FRONT_HILL_RECTS);
-  // per-surface noise on the front hills
-  clipToRects(ctx, FRONT_HILL_RECTS);
-  drawNoise(ctx, 'hills-front', 145, 180, 0.08, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.10)', 0, WORLD_W);
-  ctx.restore();
-  // front hill speckles — varied sizes and colors, only on the hills
-  clipToRects(ctx, FRONT_HILL_RECTS);
-  for (let i = 0; i < 50; i++) {
-    const x = (i * 41 + 3) % WORLD_W;
-    const y = 146 + (i * 9) % 33;
-    const n = hash01(x, y);
-    if (n > 0.6) {
-      ctx.fillStyle = '#6fae40';
-      ctx.fillRect(x, y, 3, 2);
-    } else if (n > 0.3) {
-      ctx.fillStyle = '#87c45a';
-      ctx.fillRect(x, y, 2, 2);
-    } else {
-      ctx.fillStyle = '#87c45a';
-      ctx.fillRect(x, y, 2, 1);
-    }
+function hillPath(yFn) {
+  const p = new Path2D();
+  p.moveTo(0, 180);
+  for (let x = 0; x <= CANVAS_W; x += 2) p.lineTo(x, yFn(x));
+  p.lineTo(CANVAS_W, 180);
+  p.closePath();
+  return p;
+}
+
+function drawHill(ctx, yFn, topColor, bottomColor, rimColor, surface, seedX, light, dark) {
+  const path = hillPath(yFn);
+  const grad = ctx.createLinearGradient(0, 145, 0, 180);
+  grad.addColorStop(0, topColor);
+  grad.addColorStop(1, bottomColor);
+  ctx.fillStyle = grad;
+  ctx.fill(path);
+  // sun-facing slope: pale wash on the upper third
+  ctx.save();
+  ctx.clip(path);
+  ctx.fillStyle = 'rgba(255,255,220,0.10)';
+  ctx.fillRect(0, 145, CANVAS_W, 12);
+  drawNoise(ctx, surface, 145, 180, 0.045, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.08)', 0, CANVAS_W);
+  // sparse 1-2px texture, only inside the silhouette
+  for (let i = 0; i < 55; i++) {
+    const x = (i * seedX + 5) % CANVAS_W;
+    const y = Math.ceil(yFn(x)) + 2 + Math.floor(hash01(i, seedX) * 12);
+    ctx.fillStyle = hash01(x, y) > 0.5 ? dark : light;
+    ctx.fillRect(x, y, hash01(i, 3) > 0.6 ? 2 : 1, 1);
   }
   ctx.restore();
+  // rim light along the crest
+  ctx.save();
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = 0; x <= CANVAS_W; x += 2) {
+    const y = yFn(x);
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
   ctx.restore();
 }
 
+function drawHills(ctx) {
+  // full canvas width, so ridgelines run edge to edge instead of cutting off
+  // at the content safe-zone boundary
+  drawHill(ctx, backHillY, '#a9cf7d', '#8fbf62', 'rgba(230,245,190,0.55)', 'hills', 31, '#b7d283', '#7fb04e');
+  drawHill(ctx, frontHillY, '#7ec850', '#5aa843', 'rgba(220,245,170,0.5)', 'hills-front', 41, '#8ed060', '#4e8f3a');
+}
+
 function drawGroundBase(ctx) {
-  ctx.fillStyle = '#6ab04c';
-  ctx.fillRect(0, 180, CANVAS_W, 90);
-  // per-surface noise — subtle, not grainy; fades out toward the horizon so the far meadow doesn't look damaged
-  drawNoise(ctx, 'ground', 180, 270, 0.05, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.06)', 40, CANVAS_W);
-  // ground speckles — varied sizes and colors; ~65% of marks land in the
-  // foreground band (y220+); the dark bucket only appears there
-  for (let i = 0; i < 160; i++) {
+  // vertical shading: hazy pale far meadow deepening to richer near grass
+  for (let y = 180; y < 270; y += 3) {
+    ctx.fillStyle = lerpColor('#8fca5f', '#4f9c38', Math.min(1, (y - 180) / 90));
+    ctx.fillRect(0, y, CANVAS_W, 3);
+  }
+  drawNoise(ctx, 'ground', 180, 270, 0.04, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.06)', 40, CANVAS_W);
+  for (let i = 0; i < 120; i++) {
     const x = (i * 37 + 11) % CANVAS_W;
     const far = hash01(i, 7) >= 0.35; // 65% foreground
     const y = far ? 220 + Math.floor(hash01(i, 5) * 50) : 186 + Math.floor(hash01(i, 3) * 34);
     const n = hash01(x, y);
     if (n > 0.7) {
       ctx.fillStyle = '#5aa843';
-      ctx.fillRect(x, y, 3, 2);
+      ctx.fillRect(x, y, 2, 1);
     } else if (n > 0.4) {
       ctx.fillStyle = '#7ec850';
-      ctx.fillRect(x, y, 2, 2);
+      ctx.fillRect(x, y, 2, 1);
     } else if (n > 0.2 && y >= 220) {
       ctx.fillStyle = '#4e8f3a';
-      ctx.fillRect(x, y, 2, 1);
+      ctx.fillRect(x, y, 1, 1);
     } else {
       ctx.fillStyle = '#8ed060';
-      ctx.fillRect(x, y, 2, 1);
+      ctx.fillRect(x, y, 1, 1);
     }
   }
-  // haze strip over the meadow top, drawn last
-  ctx.fillStyle = 'rgba(240,216,152,0.28)';
-  ctx.fillRect(0, 180, CANVAS_W, 25);
 }
 
 // Bake the hills and the meadow (everything static except the path and the
 // grass) once, and hand the scene a canvas to show as an Image texture.
 export function bakeStaticBase() {
   const c = document.createElement('canvas');
-  c.width = CANVAS_W;
-  c.height = WORLD_H;
+  c.width = DEVICE_W;
+  c.height = DEVICE_H;
   const ctx = c.getContext('2d');
+  ctx.scale(DEVICE_SCALE, DEVICE_SCALE);
   drawHills(ctx);
   drawGroundBase(ctx);
   return c;
@@ -219,45 +212,47 @@ export function bakeStaticBase() {
 // static texture from the ground.
 export function bakeStaticPath() {
   const c = document.createElement('canvas');
-  c.width = CANVAS_W;
-  c.height = WORLD_H;
+  c.width = DEVICE_W;
+  c.height = DEVICE_H;
   const ctx = c.getContext('2d');
+  ctx.scale(DEVICE_SCALE, DEVICE_SCALE);
   ctx.save();
   ctx.translate(CONTENT_OFFSET_X, 0);
-  // stepped path — darker border
-  ctx.fillStyle = '#d9b382';
-  drawRects(ctx, PATH_RECTS);
-  ctx.fillStyle = '#c9a06a';
-  for (const { x, y, w, h } of PATH_RECTS) ctx.fillRect(x, y + h - 4, w, 4);
-  // per-surface noise — brown speckles, only on the path
-  clipToRects(ctx, PATH_RECTS);
-  drawNoise(ctx, 'path', 192, 270, 0.12, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.10)', 0, WORLD_W);
-  ctx.restore();
-  // path speckles — varied sizes and colors, only on the path
-  clipToRects(ctx, PATH_RECTS);
-  for (let i = 0; i < 70; i++) {
-    const x = 205 + (i * 13) % 120;
-    const foreground = hash01(i, 11) < 0.7; // ~70% of marks in the foreground band
-    const y = foreground ? 220 + Math.floor(hash01(i, 9) * 50) : 192 + Math.floor(hash01(i, 13) * 28);
-    const n = hash01(x, y);
-    const w = foreground ? 3 : (n > 0.7 ? 3 : 2);
-    if (n > 0.7) {
-      ctx.fillStyle = '#b88a5a';
-      ctx.fillRect(x, y, w, 2);
-    } else if (n > 0.4) {
-      ctx.fillStyle = foreground ? '#e8cda0' : '#e0c090';
-      ctx.fillRect(x, y, w, 1);
-    } else {
-      ctx.fillStyle = '#c9a06a';
-      ctx.fillRect(x, y, w, 1);
-    }
+  // tapered, gently curved path — polygon instead of stacked rectangles
+  const path = new Path2D();
+  path.moveTo(246, 192);
+  path.quadraticCurveTo(300, 195, 318, 270);
+  path.lineTo(204, 270);
+  path.quadraticCurveTo(224, 230, 246, 192);
+  path.closePath();
+  const grad = ctx.createLinearGradient(0, 192, 0, 270);
+  grad.addColorStop(0, '#e0c090');
+  grad.addColorStop(1, '#c9a06a');
+  ctx.fillStyle = grad;
+  ctx.fill(path);
+  ctx.save();
+  ctx.clip(path);
+  // lighter worn center
+  ctx.fillStyle = 'rgba(240,216,160,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(268, 192);
+  ctx.quadraticCurveTo(286, 235, 292, 270);
+  ctx.lineTo(262, 270);
+  ctx.quadraticCurveTo(254, 230, 252, 192);
+  ctx.closePath();
+  ctx.fill();
+  drawNoise(ctx, 'path', 192, 270, 0.08, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.09)', 0, WORLD_W);
+  for (let i = 0; i < 55; i++) {
+    const foreground = hash01(i, 11) < 0.7;
+    const x = foreground ? 215 + Math.floor(hash01(i, 7) * 100) : 238 + Math.floor(hash01(i, 7) * 60);
+    const y = foreground ? 220 + Math.floor(hash01(i, 9) * 50) : 194 + Math.floor(hash01(i, 13) * 26);
+    ctx.fillStyle = hash01(x, y) > 0.6 ? '#b88a5a' : '#e8cda0';
+    ctx.fillRect(x, y, 2, 1);
   }
-  // haze strip over the path, clipped to the path
-  clipToRects(ctx, PATH_RECTS);
-  ctx.fillStyle = 'rgba(240,216,152,0.22)';
-  ctx.fillRect(0, 192, WORLD_W, 18);
   ctx.restore();
-  ctx.restore();
+  ctx.strokeStyle = '#a87f4e';
+  ctx.lineWidth = 1.5;
+  ctx.stroke(path);
   ctx.restore();
   return c;
 }
@@ -265,19 +260,15 @@ export function bakeStaticPath() {
 // ── per-frame layers (via the graphics-ctx shim) ──
 
 function drawSky(ctx, t) {
-  // stepped gradient — pixel-art sky, no smooth banding
+  // Per-row gradient: zenith to warm horizon, blended day<->night by dayness.
+  // 1 logical row = 2 device px at 2x, so no visible banding.
   const day = dayness(t);
-  const bands = [
-    { y: 0,   h: 30, day: '#5ba8d8', night: '#1a1a3e' },
-    { y: 30,  h: 30, day: '#6eb8e0', night: '#23234e' },
-    { y: 60,  h: 30, day: '#8ec8e8', night: '#2e2e5e' },
-    { y: 90,  h: 30, day: '#b0d8e8', night: '#38385e' },
-    { y: 120, h: 30, day: '#d8e8c0', night: '#3e3a5e' },
-    { y: 150, h: 30, day: '#f0d898', night: '#453a5a' },
-  ];
-  for (const { y, h, day: dayColor, night } of bands) {
-    ctx.fillStyle = lerpColor(night, dayColor, day);
-    ctx.fillRect(0, y, CANVAS_W, h);
+  for (let y = 0; y < 180; y++) {
+    const k = Math.pow(y / 179, 0.85);
+    const dayColor = lerpColor('#4f9fd6', '#f0d898', k);
+    const nightColor = lerpColor('#14142e', '#453a5a', k);
+    ctx.fillStyle = lerpColor(nightColor, dayColor, day);
+    ctx.fillRect(0, y, CANVAS_W, 1);
   }
   // stars appear at night — varied sizes and brightness
   if (day < 0.4) {
@@ -306,13 +297,13 @@ function drawSun(ctx, t) {
     : lerpColor('#ffc84d', '#fff3b0', (day - 0.5) / 0.5);
   const spot = lerpColor('#d95f2e', '#e8a84a', day);
   const highlight = lerpColor('#ffb37a', '#fff7d0', day);
-  // pixelated glow — stepped rings, fainter further out
-  for (const [r, alpha] of [[14, 0.18], [19, 0.10], [25, 0.05]]) {
+  // glow — stepped rings, 1px rows, fainter further out
+  for (const [r, alpha] of [[14, 0.18], [19, 0.10], [26, 0.05]]) {
     ctx.globalAlpha = alpha * (0.25 + day * 0.75);
     ctx.fillStyle = disc;
-    for (let dy = -r; dy <= r; dy += 2) {
+    for (let dy = -r; dy <= r; dy++) {
       const w = Math.round(2 * Math.sqrt(r * r - dy * dy));
-      ctx.fillRect(Math.round(cx - w / 2), cy + dy, w, 2);
+      ctx.fillRect(Math.round(cx - w / 2), cy + dy, w, 1);
     }
   }
   ctx.globalAlpha = 1;
@@ -323,15 +314,15 @@ function drawSun(ctx, t) {
     const w = Math.round(2 * Math.sqrt(r * r - dy * dy));
     ctx.fillRect(Math.round(cx - w / 2), cy + dy, w, 1);
   }
-  // disc texture — darker spots in the sun
+  // disc texture — subtle darker spots, kept small so the disc reads clean
   ctx.fillStyle = spot;
-  ctx.fillRect(cx - 4, cy - 3, 2, 2);
-  ctx.fillRect(cx + 2, cy + 1, 2, 2);
-  ctx.fillRect(cx - 1, cy + 4, 2, 1);
-  // disc highlight — lighter spot in the upper-left
+  ctx.fillRect(cx - 4, cy - 2, 2, 2);
+  ctx.fillRect(cx + 3, cy + 2, 2, 2);
+  // disc highlight — upper-left arc
   ctx.fillStyle = highlight;
-  ctx.fillRect(cx - 3, cy - 5, 3, 2);
-  ctx.fillRect(cx - 2, cy - 4, 2, 1);
+  ctx.fillRect(cx - 4, cy - 6, 4, 2);
+  ctx.fillRect(cx - 5, cy - 4, 3, 2);
+  ctx.fillRect(cx - 4, cy - 3, 2, 1);
 }
 
 export function drawSkyLayer(ctx, t) {
@@ -340,28 +331,23 @@ export function drawSkyLayer(ctx, t) {
 }
 
 export function drawGrassLayer(ctx, t) {
-  // swaying grass tufts — concentrated near the bottom, band-driven heights,
-  // never on the path
-  for (let i = 0; i < 50; i++) {
+  // 1px grass blades in 3-blade tufts — concentrated near the bottom, never on the path
+  for (let i = 0; i < 60; i++) {
     const x = (i * 43 + 7) % CANVAS_W;
     const y = 190 + Math.pow(hash01(i, 7), 0.6) * 70; // y ∈ 190..260, ~65% below y=220
-    const sway = Math.round(Math.sin(t * 1.5 + i) * 1);
+    const sway = Math.sin(t * 1.5 + i) * 0.5;
     const n = hash01(x, Math.floor(y));
-    const width = n > 0.7 ? 3 : 2;
     const height = y < 220 ? 3 : (n > 0.5 ? 5 : 4);
-    // skip tufts whose footprint falls inside the path span at their y
     let span = null;
     for (const { x: px, y: py, w, h } of PATH_RECTS) {
       if (y >= py && y < py + h) { span = { x: CONTENT_OFFSET_X + px, w }; break; }
     }
-    if (span && x < span.x + span.w && x + 3 * width + 1 > span.x) continue;
-    // color varies — lighter and darker green
-    ctx.fillStyle = n > 0.5 ? '#6ab04c' : '#5aa843';
-    ctx.fillRect(x + sway, y, width, height);
-    ctx.fillRect(x + width + sway, y + 1, width, height - 1);
-    if (n > 0.4) {
-      ctx.fillRect(x + width * 2 + sway, y, width, height);
-    }
+    if (span && x < span.x + span.w + 2 && x + 3 > span.x) continue;
+    ctx.fillStyle = n > 0.66 ? '#7ec850' : n > 0.33 ? '#5aa843' : '#4e8f3a';
+    // center blade tallest, flank blades shorter and leaning with the sway
+    ctx.fillRect(x + sway, y - height + 1, 1, height);
+    ctx.fillRect(x - 1.5 + sway, y - height + 2, 1, height - 1);
+    ctx.fillRect(x + 1.5 + sway, y - height + 2, 1, height - 1);
   }
 }
 
@@ -407,8 +393,12 @@ export function drawWorldNight(ctx, t) {
   const day = dayness(t);
   const nightAlpha = Math.max(0, Math.min(1, 1 - day));
   if (nightAlpha <= 0) return;
-  ctx.fillStyle = `rgba(20,16,31,${0.45 * nightAlpha})`;
-  ctx.fillRect(0, 132, CANVAS_W, WORLD_H - 132);
+  // fade in from the sky so the tint has no hard horizontal edge
+  for (let y = 128; y < WORLD_H; y += 2) {
+    const fade = Math.min(1, Math.max(0, (y - 128) / 44));
+    ctx.fillStyle = `rgba(20,16,31,${0.45 * nightAlpha * fade})`;
+    ctx.fillRect(0, y, CANVAS_W, 2);
+  }
   // Night haze over the far-ground band (same y180–205 far-meadow zone)
   ctx.fillStyle = `rgba(69,58,90,${0.35 * nightAlpha})`;
   ctx.fillRect(0, 180, CANVAS_W, 25);

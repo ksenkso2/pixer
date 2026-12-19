@@ -1,7 +1,10 @@
+import { shadow } from './shared.js';
+
 export const size = { w: 32, h: 14 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
+  shadow(ctx, x, y + 14, 32);
   // posts — stepped, with texture
   ctx.fillStyle = '#7a4a2e';
   ctx.fillRect(x, y, 3, 14);

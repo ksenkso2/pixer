@@ -19,7 +19,7 @@ import {
   allFeatures,
   unseenUpdates,
 } from './updates.js';
-import { WORLD_W, WORLD_H, CANVAS_W, CONTENT_OFFSET_X } from './constants.js';
+import { WORLD_W, WORLD_H, CANVAS_W, CONTENT_OFFSET_X, DEVICE_W, DEVICE_H } from './constants.js';
 import { worldState } from './world-state.js';
 
 const worldAgeEl = document.getElementById('world-age');
@@ -41,8 +41,8 @@ const plantBtn = document.getElementById('plant-btn');
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
-  width: CANVAS_W,
-  height: WORLD_H,
+  width: DEVICE_W,
+  height: DEVICE_H,
   parent: 'game-container',
   pixelArt: true,
   backgroundColor: '#000000',

@@ -1,9 +1,10 @@
 import { SPRITES, drawSprite } from '../sprites.js';
-import { speckles } from './shared.js';
+import { speckles, shadow } from './shared.js';
 
 export const size = { w: 44, h: 32 };
 
 export function draw(ctx, feature) {
+  shadow(ctx, feature.x, feature.y + 32, 44);
   const sprite = SPRITES.well;
   drawSprite(ctx, sprite, feature.x, feature.y, 2);
   // stone base speckles — darker and lighter spots in the stone

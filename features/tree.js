@@ -1,5 +1,5 @@
 import { SPRITES, spriteSize, drawSprite } from '../sprites.js';
-import { speckles } from './shared.js';
+import { speckles, shadow } from './shared.js';
 
 export const size = { w: 32, h: 30 };
 
@@ -7,6 +7,7 @@ export function drawTree(ctx, feature, spriteName) {
   const sprite = SPRITES[spriteName];
   if (!sprite) return;
   const { w, h } = spriteSize(sprite);
+  shadow(ctx, feature.x + 2, feature.y + h * 2, w * 2 - 4);
   drawSprite(ctx, sprite, feature.x, feature.y, 2);
   // speckles — darker and lighter spots in the foliage only, not the trunk
   // foliage is in the top ~70% of the sprite (rows 0-10 of 15 for tree, 0-8 of 12 for tree2)

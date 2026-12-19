@@ -21,7 +21,7 @@ export function parseColor(value) {
 }
 
 export function makeGraphicsCtx(graphics, opts = {}) {
-  const { translateX = 0, translateY = 0 } = opts;
+  const { translateX = 0, translateY = 0, scale = 1 } = opts;
   let color = 0xffffff;
   let fillAlpha = 1;
   let globalAlpha = 1;
@@ -50,7 +50,7 @@ export function makeGraphicsCtx(graphics, opts = {}) {
         lastColor = color;
         lastAlpha = alpha;
       }
-      graphics.fillRect(x + translateX, y + translateY, w, h);
+      graphics.fillRect((x + translateX) * scale, (y + translateY) * scale, w * scale, h * scale);
     },
   };
   shim._graphics = graphics;
