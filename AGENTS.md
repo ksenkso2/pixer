@@ -54,7 +54,7 @@ Drive it with `agent-browser eval 'window.pixer.time.pause()'`, `agent-browser e
 
 ## Agent skills and golden check
 
-Five agent skills live in `.omp/skills/`: `verify` (the gates before committing), `add-feature`, `add-update`, `debug-world`, and `pxl-pixel-art` (pixel-art DSL — sprites, scenes, sheets, GIFs; vendored copy of https://github.com/crsolver/claude-pxl). Read one before the matching task.
+Five project skills live in `.omp/skills/`: `verify` (the gates before committing), `add-feature`, `add-update`, `debug-world`, and `pxl-pixel-art` (pixel-art DSL — sprites, scenes, sheets, GIFs; vendored copy of https://github.com/crsolver/claude-pxl). Thirty-four Phaser 4 skills live in `.claude/skills/` (e.g. `phaser4-core`, `scenes`, `tweens`). Omp discovers both directories but filters by the `skills.includeSkills` allowlist in `.omp/config.yml` — add a new skill's `name` there or it will not show up. Read one before the matching task.
 
 For a deterministic screenshot (or a golden check of a drawing change): `agent-browser open http://localhost:4173/`, `agent-browser eval 'window.pixer.time.setTime(12)'`, then evaluate the stats expression from the verify skill and compare against a baseline captured from an unmodified checkout (pixel count exact, mean RGB ±1). The world is a pure function of `t`, so a fixed `t` gives a pixel-identical picture.
 
