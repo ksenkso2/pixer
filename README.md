@@ -1,5 +1,7 @@
 # Pixer
 
+[Play Pixer on GitHub Pages](https://ksenkso2.github.io/pixer/)
+
 A living pixel-art valley rendered with Phaser 4.3 World3D and WebGL.
 Each update adds models to the world. The journal lists them and offers a
 camera tour that follows the models in motion.
@@ -7,6 +9,7 @@ camera tour that follows the models in motion.
 ## Run
 
 ```bash
+npm ci
 npm run dev
 ```
 
@@ -15,6 +18,44 @@ tilt the camera, scroll or pinch to zoom, and use the centre camera button
 to reset the view. Click a model to inspect it. Select **Plant** and tap the
 grass to plant flowers. Escape exits planting mode. **Journal** contains the
 refresh button and the update history. The gear opens the debug panel.
+
+## Publish another version
+
+The 3D game lives at the site root. Each additional version gets its own
+folder and URL. For example, `versions/alternate/index.html` will open at
+`https://ksenkso2.github.io/pixer/versions/alternate/`.
+
+1. On the other computer, sign in with `gh auth login` if needed. Clone the
+   current repository into a **new folder** alongside the other game.
+
+   ```bash
+   gh auth setup-git
+   gh repo clone ksenkso2/pixer pixer-publish
+   cd pixer-publish
+   npm ci
+   mkdir -p versions/alternate
+   ```
+
+2. Copy the other game's **static build** into `versions/alternate/`, with
+   `index.html` directly inside it. Keep the root game intact. Include all
+   browser assets and use relative paths such as `./assets/`. If that game
+   also uses this version of Phaser, files beside its `index.html` can import
+   `../../node_modules/phaser/dist/phaser.esm.js`.
+3. Run `npm run dev` and check both `http://localhost:4173/` and
+   `http://localhost:4173/versions/alternate/`. Stop the server with Ctrl+C.
+4. Commit the new folder, push it, then publish the site.
+
+   ```bash
+   git add versions/alternate
+   git commit -m "Add the alternate game"
+   git push origin master
+   npm run deploy
+   ```
+
+Publishing is manual. After pushing changes to `master`, run `npm run deploy`
+from that commit. It packages the main game, Phaser and all committed
+`versions/` folders into the generated `gh-pages` branch. GitHub Pages serves
+the root of that branch. Make future edits on `master`.
 
 ## Add an update
 
