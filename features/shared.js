@@ -37,24 +37,28 @@ export function shadow(ctx, x, yBottom, w, t = 0) {
   if (sunUp <= 0) return;
   const low = 1 - day; // 1 at the horizon, 0 at noon
   const wi = Math.max(1, Math.round(w));
-  // Grow from a nub at the base — length itself scales with sunUp, so the
-  // shadow fades in instead of popping at full footprint width.
-  const length = Math.max(1, Math.round(wi * sunUp * (1 + 0.7 * low * sunUp)));
+  const length = Math.round(wi * (1 + 0.7 * low * sunUp));
   // Streak anchored to the feature's base, extending away from the sun:
   // morning (sun left) → right, evening (sun right) → left, noon → under it.
   const xi = cycle < 0.5 ? Math.round(x) : Math.round(x) + wi - length;
-  // Shadows are drawn after the world-night tint, so dim them by dayness
-  // to stay darker than the tinted ground instead of glowing through it.
-  const dim = 0.3 + 0.7 * day;
-  const shade = (hex) => {
+  // Shadows are drawn after the world-night tint, so blend them in from the
+  // local (tinted) ground tone: at sunUp 0 the shadow is ground-colored and
+  // invisible; as the sun clears the horizon it fades to its full color.
+  const parse = (hex) => {
     const n = parseInt(hex.slice(1), 16);
-    const r = Math.round(((n >> 16) & 255) * dim);
-    const g = Math.round(((n >> 8) & 255) * dim);
-    const b = Math.round((n & 255) * dim);
-    return `rgb(${r}, ${g}, ${b})`;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
-  const dark = shade(day > 0.4 ? '#2f5f24' : '#3f7a2e');
-  const mid = shade(day > 0.4 ? '#3f7a2e' : '#4e8f3a');
+  const mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const rgb = (c) => `rgb(${c.join(', ')})`;
+  const gy = Math.max(0, Math.min(1, (yBottom - 180) / 90));
+  const grass = mix(parse('#8fca5f'), parse('#4f9c38'), gy);
+  const tint = 0.45 * (1 - day) * Math.min(1, Math.max(0, (yBottom - 128) / 44));
+  const ground = mix(grass, parse('#14101f'), tint);
+  const dim = 0.3 + 0.7 * day;
+  const fromGround = (hex) =>
+    rgb(mix(ground, parse(hex).map((v) => Math.round(v * dim)), sunUp));
+  const dark = fromGround(day > 0.4 ? '#2f5f24' : '#3f7a2e');
+  const mid = fromGround(day > 0.4 ? '#3f7a2e' : '#4e8f3a');
   ctx.fillStyle = dark;
   ctx.fillRect(xi, yBottom - 1, length, 1);
   ctx.fillStyle = mid;
