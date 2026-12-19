@@ -1,0 +1,247 @@
+{
+  "updates": [
+    {
+      "id": "2026-12-15-founding",
+      "date": "2026-12-15",
+      "title": "The founding of Pixer",
+      "description": "The world wakes up. A little house, a tree and a sign mark the path.",
+      "features": [
+        {
+          "type": "house",
+          "x": 40,
+          "y": 142,
+          "label": "The little house",
+          "note": "The heart of the world. It has been here since day one."
+        },
+        {
+          "type": "tree",
+          "x": 380,
+          "y": 150,
+          "label": "The old tree",
+          "note": "A tree that has seen many days pass."
+        },
+        {
+          "type": "sign",
+          "x": 130,
+          "y": 180,
+          "label": "The sign",
+          "note": "It marks the dirt path through the meadow."
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-fountain-and-lamp",
+      "date": "2026-12-16",
+      "title": "The fountain and the lamp",
+      "description": "A fountain appears in the meadow and a lamp lights the path.",
+      "features": [
+        {
+          "type": "fountain",
+          "x": 350,
+          "y": 185,
+          "label": "The fountain",
+          "note": "Water splashing in the middle of the meadow."
+        },
+        {
+          "type": "lamp",
+          "x": 100,
+          "y": 150,
+          "label": "The lamp",
+          "note": "A lamp that glows warmly along the path."
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-meadow-wakes-up",
+      "date": "2026-12-17",
+      "title": "The meadow wakes up",
+      "description": "A little NPC wanders the meadow, a bird flies across the sky, and flowers bloom.",
+      "features": [
+        {
+          "type": "npc",
+          "x": 160,
+          "y": 185,
+          "color": "#e8792e",
+          "label": "The little wanderer",
+          "note": "A small character that bobs up and down in the meadow."
+        },
+        {
+          "type": "bird",
+          "x": 0,
+          "y": 40,
+          "label": "The bird",
+          "note": "A bird that flies across the sky, wings flapping."
+        },
+        {
+          "type": "cloud",
+          "x": 0,
+          "y": 30,
+          "label": "The cloud",
+          "note": "A cloud that drifts slowly across the sky."
+        },
+        {
+          "type": "flower",
+          "x": 400,
+          "y": 211,
+          "color": "#ff7eb6",
+          "label": "The flower",
+          "note": "A flower that sways gently in the breeze."
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-the-well-and-the-garden",
+      "date": "2026-12-17",
+      "title": "The well and the garden",
+      "description": "A well appears in the meadow, a garden sprouts, a rock sits by the path, and a tree2 grows.",
+      "features": [
+        {
+          "type": "well",
+          "x": 160,
+          "y": 163,
+          "label": "The well",
+          "note": "A well appears in the meadow."
+        },
+        {
+          "type": "garden",
+          "x": 420,
+          "y": 195,
+          "label": "The garden",
+          "note": "A garden sprouts in the meadow."
+        },
+        {
+          "type": "rock",
+          "x": 100,
+          "y": 220,
+          "label": "The rock",
+          "note": "A rock sits by the path."
+        },
+        {
+          "type": "tree2",
+          "x": 430,
+          "y": 156,
+          "label": "The tree2",
+          "note": "A tree2 grows in the meadow."
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-the-pond-and-the-butterfly",
+      "date": "2026-12-17",
+      "title": "The pond and the butterfly",
+      "description": "A pond appears in the meadow, a duck swims in it, and a butterfly flutters above the flowers.",
+      "features": [
+        {
+          "type": "pond",
+          "x": 330,
+          "y": 225,
+          "label": "The pond",
+          "note": "A small pond appears in the meadow, with ripples on the surface."
+        },
+        {
+          "type": "duck",
+          "x": 330,
+          "y": 225,
+          "label": "The duck",
+          "note": "A duck swims back and forth in the pond."
+        },
+        {
+          "type": "butterfly",
+          "x": 430,
+          "y": 220,
+          "label": "The butterfly",
+          "note": "A butterfly flutters above the flowers.",
+          "color": "#ff7eb6"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-the-mushroom-and-the-cat",
+      "date": "2026-12-17",
+      "title": "The mushroom and the cat",
+      "description": "A mushroom grows by the well, a bush appears in the meadow, and a cat sits by the path.",
+      "features": [
+        {
+          "type": "mushroom",
+          "x": 60,
+          "y": 230,
+          "label": "The mushroom",
+          "note": "A mushroom grows by the well."
+        },
+        {
+          "type": "bush",
+          "x": 205,
+          "y": 181,
+          "label": "The bush",
+          "note": "A bush appears in the meadow."
+        },
+        {
+          "type": "cat",
+          "x": 180,
+          "y": 230,
+          "label": "The cat",
+          "note": "A cat sits by the path, tail swishing."
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-the-flag-and-the-sunflower",
+      "date": "2026-12-17",
+      "title": "The flag and the sunflower",
+      "description": "A flag waves by the path, a sunflower sways in the meadow, and a snail crawls along the ground.",
+      "features": [
+        {
+          "type": "flag",
+          "x": 250,
+          "y": 160,
+          "label": "The flag",
+          "note": "A flag waves by the path.",
+          "color": "#c96f4a"
+        },
+        {
+          "type": "sunflower",
+          "x": 85,
+          "y": 201,
+          "label": "The sunflower",
+          "note": "A sunflower sways in the meadow."
+        },
+        {
+          "type": "snail",
+          "x": 360,
+          "y": 250,
+          "label": "The snail",
+          "note": "A snail crawls along the ground."
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-the-fence-and-the-bench",
+      "date": "2026-12-17",
+      "title": "The fence and the bench",
+      "description": "A fence appears along the path, a bench sits by the meadow, and a lantern glows.",
+      "features": [
+        {
+          "type": "fence",
+          "x": 170,
+          "y": 215,
+          "label": "The fence",
+          "note": "A fence appears along the path."
+        },
+        {
+          "type": "bench",
+          "x": 100,
+          "y": 215,
+          "label": "The bench",
+          "note": "A bench sits by the meadow."
+        },
+        {
+          "type": "lantern",
+          "x": 120,
+          "y": 200,
+          "label": "The lantern",
+          "note": "A lantern glows along the path."
+        }
+      ]
+    }
+  ]
+}
