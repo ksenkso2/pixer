@@ -4,7 +4,7 @@ import { hash01, nightAlpha, shadow } from './shared.js';
 export const size = { w: 38, h: 38 };
 
 export function draw(ctx, feature, t) {
-  shadow(ctx, feature.x, feature.y + 38, 38);
+  shadow(ctx, feature.x, feature.y + 38, 38, t);
   const sprite = SPRITES.house;
   drawSprite(ctx, sprite, feature.x, feature.y, 2);
   // wall shading — light left edge, shaded right edge

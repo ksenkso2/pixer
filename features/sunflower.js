@@ -4,7 +4,7 @@ export const size = { w: 12, h: 24 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
-  shadow(ctx, x + 1, y + 24, 10);
+  shadow(ctx, x + 1, y + 24, 10, t);
   // stem — with texture
   ctx.fillStyle = '#3e7c3a';
   ctx.fillRect(x + 5, y + 10, 2, 14);

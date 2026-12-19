@@ -21,17 +21,29 @@ export function speckles(ctx, x, y, count, areaW, areaH, stepX, stepY, light, da
   }
 }
 
-// Ground shadow: opaque stepped dark bands under a feature's feet.
+// Ground shadow: opaque stepped dark bands under a feature's feet, cast by
+// the sun. Follows the same cycle as drawSun in world.js: morning (sun left)
+// throws shadows right, evening (sun right) throws them left; a low sun
+// stretches the shadow along the ground, noon keeps it short and centered,
+// and below the horizon (night) there are no cast shadows at all.
 // Draw first, before the feature itself. yBottom is the feet line.
 // Opaque + integer coords only — no alpha, no antialiased edges.
-export function shadow(ctx, x, yBottom, w) {
-  const xi = Math.round(x);
+export function shadow(ctx, x, yBottom, w, t = 0) {
+  const cycle = (t * 0.008) % 1;
+  const day = Math.sin(cycle * Math.PI); // 0 at the horizon, 1 at noon
+  if (day < 0.05) return;
+  const low = 1 - day; // 1 at the horizon, 0 at noon
   const wi = Math.max(1, Math.round(w));
-  ctx.fillStyle = '#3f7a2e';
-  ctx.fillRect(xi, yBottom - 1, wi, 1);
-  ctx.fillStyle = '#4e8f3a';
-  ctx.fillRect(xi + Math.round(wi * 0.08), yBottom, Math.round(wi * 0.84), 1);
-  ctx.fillRect(xi - 1, yBottom + 1, wi + 2, 1);
+  const dx = Math.round((0.5 - cycle) * 2 * wi * 0.6 * low);
+  const stretch = Math.round(wi * (1 + 0.7 * low));
+  const xi = Math.round(x) + dx;
+  const dark = low > 0.4 ? '#2f5f24' : '#3f7a2e';
+  const mid = low > 0.4 ? '#3f7a2e' : '#4e8f3a';
+  ctx.fillStyle = dark;
+  ctx.fillRect(xi, yBottom - 1, stretch, 1);
+  ctx.fillStyle = mid;
+  ctx.fillRect(xi + Math.round(stretch * 0.08), yBottom, Math.round(stretch * 0.84), 1);
+  ctx.fillRect(xi - 1, yBottom + 1, stretch + 2, 1);
 }
 
 export function birdPosition(feature, t) {

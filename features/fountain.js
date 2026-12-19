@@ -4,7 +4,7 @@ export const size = { w: 44, h: 26 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
-  shadow(ctx, x, y + 26, 44);
+  shadow(ctx, x, y + 26, 44, t);
   // basin — stepped rim
   ctx.fillStyle = '#c8c0b4';
   ctx.fillRect(x, y + 10, 44, 2);

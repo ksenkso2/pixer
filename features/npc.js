@@ -7,7 +7,7 @@ export function draw(ctx, feature, t) {
   const x = pos.x;
   const by = feature.y; // fixed feet anchor — feet never cross the horizon
   const facing = pos.facing || 1;
-  shadow(ctx, x + 2, by + 24, 14);
+  shadow(ctx, x + 2, by + 24, 14, t);
   // one shared clock — legs alternate, body/head bob at the same tempo and phase
   const lamPhase = Math.sin(t * 6 + feature.x * 1.3);
   const bob = Math.round(lamPhase);

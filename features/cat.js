@@ -4,7 +4,7 @@ export const size = { w: 20, h: 18 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
-  shadow(ctx, x + 2, y + 18, 16);
+  shadow(ctx, x + 2, y + 18, 16, t);
   // tail swish — animated
   const tail = catTail(feature, t);
   // head bob — same tempo and phase as the tail; dips down into the body,

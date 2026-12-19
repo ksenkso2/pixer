@@ -6,7 +6,7 @@ export function draw(ctx, feature, t) {
   const { x: sx, y, facing } = snailPosition(feature, t);
   const lean = Math.round(Math.sin(t * Math.PI)); // ±1px body/shell lean, ~0.5 Hz
   const bx = sx + lean;
-  shadow(ctx, bx, y + 7, 10);
+  shadow(ctx, bx, y + 7, 10, t);
   // body — small slug, 9x3
   ctx.fillStyle = '#c9a06a';
   ctx.fillRect(bx, y + 4, 9, 3);

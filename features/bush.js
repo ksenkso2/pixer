@@ -4,7 +4,7 @@ export const size = { w: 24, h: 14 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
-  shadow(ctx, x, y + 14, 24);
+  shadow(ctx, x, y + 14, 24, t);
   // stepped bush — dark green base, lighter top
   ctx.fillStyle = '#2c5c2a';
   ctx.fillRect(x, y + 6, 24, 8);

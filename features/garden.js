@@ -7,7 +7,7 @@ export const size = { w: 48, h: 16 };
 // from the frame and the plants, not from dirt alone.
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
-  shadow(ctx, x, y + 16, 48);
+  shadow(ctx, x, y + 16, 48, t);
   // soil bed
   ctx.fillStyle = '#6e452c';
   ctx.fillRect(x, y + 6, 48, 8);

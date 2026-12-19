@@ -4,7 +4,7 @@ export const size = { w: 48, h: 16 };
 
 export function draw(ctx, feature, t) {
   const { x, y } = feature;
-  shadow(ctx, x, y + 16, 48);
+  shadow(ctx, x, y + 16, 48, t);
   // stepped water basin — darker rim, lighter water
   ctx.fillStyle = '#4aa8d8';
   ctx.fillRect(x + 2, y + 2, 44, 12);
