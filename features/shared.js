@@ -37,7 +37,9 @@ export function shadow(ctx, x, yBottom, w, t = 0) {
   if (sunUp <= 0) return;
   const low = 1 - day; // 1 at the horizon, 0 at noon
   const wi = Math.max(1, Math.round(w));
-  const length = Math.round(wi * (1 + 0.7 * low * sunUp));
+  // Grow from a nub at the base — length itself scales with sunUp, so the
+  // shadow fades in instead of popping at full footprint width.
+  const length = Math.max(1, Math.round(wi * sunUp * (1 + 0.7 * low * sunUp)));
   // Streak anchored to the feature's base, extending away from the sun:
   // morning (sun left) → right, evening (sun right) → left, noon → under it.
   const xi = cycle < 0.5 ? Math.round(x) : Math.round(x) + wi - length;
