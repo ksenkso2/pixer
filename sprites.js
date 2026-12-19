@@ -110,19 +110,6 @@ export const SPRITES = {
       '  WWWWWWWWWWWWWWWW  ',
     ],
   },
-  garden: {
-    palette: { D: '#6e452c', d: '#54331f' },
-    rows: [
-      '  DDDDDDDDDDDDDDDDDDDDDD  ',
-      '  DDDDDDDDDDDDDDDDDDDDDD  ',
-      '  DDDdDDDDDDDDDDDDDDDDDD  ',
-      '  DDDDDDDDDDDDDDDDDDDDDD  ',
-      '  DDDDDDDDDdDDDDDDDDDDDD  ',
-      '  DDDDDDDDDDDDDDDDDDDDDD  ',
-      '  DDDDDDDDDDDDDDDDDDDdDD  ',
-      '  DDDDDDDDDDDDDDDDDDDDDD  ',
-    ],
-  },
 };
 
 export function spriteSize(sprite) {

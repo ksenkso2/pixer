@@ -218,12 +218,12 @@ test('snail draw and bounds use the shared snailPosition helper', () => {
     const { ctx, calls } = stubCtx();
     drawFeature(ctx, feature, t);
     assert.ok(
-      calls.some((c) => c.x === pos.x + lean && c.y === pos.y + 5 && c.w === 14 && c.h === 5),
+      calls.some((c) => c.x === pos.x + lean && c.y === pos.y + 4 && c.w === 9 && c.h === 3),
       `body not drawn at helper position (t=${t})`);
-    const feetX = (pos.x - 1) + 10;
-    const feetY = pos.y + 10;
+    const feetX = (pos.x - 1) + 6;
+    const feetY = pos.y + 7;
     const scale = depthScale(feetY);
-    const w = 20 * scale, h = 10 * scale;
+    const w = 12 * scale, h = 7 * scale;
     assert.deepEqual(featureBounds(feature, t), { x: feetX - w / 2, y: feetY - h, w, h });
   }
 });

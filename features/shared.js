@@ -81,10 +81,10 @@ export function butterflyPosition(feature, t) {
 export function snailPosition(feature, t) {
   const R = 30;
   const lo = Math.max(0, feature.x - R);
-  const hi = Math.min(WORLD_W - 18, feature.x + R);
+  const hi = Math.min(WORLD_W - 12, feature.x + R);
   const center = (lo + hi) / 2;
   const r = (hi - lo) / 2;
-  const feetY = feature.y + 10;
+  const feetY = feature.y + 7;
   const scale = depthScale(feetY);
   const screenSpeed = 5; // px/s creep
   const worldSpeed = screenSpeed / scale;
