@@ -23,6 +23,7 @@ import {
   drawGrassLayer,
   drawFeatures,
   drawWorldNight,
+  drawPerspectiveGrid,
 } from './world.js';
 
 export class WorldScene extends Phaser.Scene {
@@ -44,6 +45,8 @@ export class WorldScene extends Phaser.Scene {
     this.grass = this.add.graphics().setDepth(2);
     this.pathImage = this.add.image(0, 0, 'world-path').setOrigin(0).setDepth(3);
     this.night = this.add.graphics().setDepth(4);
+    // Debug perspective grid — above the ground, below the features.
+    this.grid = this.add.graphics().setDepth(9);
     // Sky-borne features — shared object, drawn behind the ground layer.
     this.skyFeatures = this.add.graphics().setDepth(5).setPosition(CONTENT_OFFSET_X * DEVICE_SCALE, 0);
     // Ground features — pool of per-feature Graphics objects (keyed by the
@@ -97,6 +100,11 @@ export class WorldScene extends Phaser.Scene {
 
     this.night.clear();
     drawWorldNight(makeGraphicsCtx(this.night, { scale: DEVICE_SCALE }), t);
+
+    this.grid.clear();
+    if (worldState.perspectiveGrid) {
+      drawPerspectiveGrid(makeGraphicsCtx(this.grid, { scale: DEVICE_SCALE }));
+    }
 
     this.skyFeatures.clear();
 

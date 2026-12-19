@@ -6,8 +6,13 @@
 
 import { time } from './time.js';
 
-export function createDebugApi({ getFeatures, setFeatures, getSpawnedFlowers, setSpawnedFlowers }) {
+export function createDebugApi({ getFeatures, setFeatures, getSpawnedFlowers, setSpawnedFlowers, getPerspectiveGrid, setPerspectiveGrid }) {
   return {
+    grid: {
+      get: () => getPerspectiveGrid(),
+      set: (visible) => { setPerspectiveGrid(Boolean(visible)); return getPerspectiveGrid(); },
+      toggle: () => { setPerspectiveGrid(!getPerspectiveGrid()); return getPerspectiveGrid(); },
+    },
     time: {
       get: () => time.getTime(performance.now()),
       isPaused: () => time.paused,

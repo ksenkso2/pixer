@@ -298,6 +298,36 @@ function drawSun(ctx, t) {
   ctx.fillRect(cx - 4, cy - 3, 2, 1);
 }
 
+// Debug perspective grid over the ground plane — horizon y=180, vanishing
+// point at the canvas center. Longitudinal lines fan from the VP; transverse
+// rows are spaced quadratically in depth (crowded near the horizon, spread
+// near the viewer). Integer fillRect steps only — no AA, no alpha.
+export function drawPerspectiveGrid(ctx) {
+  const horizon = 180;
+  const vpX = CANVAS_W / 2;
+  const color = '#ff3fa4';
+  const line = (x0, y0, x1, y1) => {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= steps; i++) {
+      ctx.fillRect(Math.round(x0 + ((x1 - x0) * i) / steps), Math.round(y0 + ((y1 - y0) * i) / steps), 1, 1);
+    }
+  };
+  ctx.fillStyle = color;
+  // horizon
+  ctx.fillRect(0, horizon, CANVAS_W, 1);
+  // longitudinals — every 27px across the bottom edge
+  for (let bx = 0; bx < CANVAS_W; bx += 27) line(vpX, horizon, bx, WORLD_H);
+  // transverses — depth rows, spacing grows toward the viewer
+  for (let i = 1; i < 7; i++) {
+    const y = Math.round(horizon + (WORLD_H - horizon) * ((i / 7) ** 2));
+    line(0, y, CANVAS_W - 1, y);
+  }
+  // vanishing point marker
+  ctx.fillStyle = '#ffe14d';
+  ctx.fillRect(vpX - 2, horizon, 5, 1);
+  ctx.fillRect(vpX, horizon, 1, 3);
+}
+
 export function drawSkyLayer(ctx, t) {
   drawSky(ctx, t);
   drawSun(ctx, t);

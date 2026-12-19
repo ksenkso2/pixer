@@ -9,4 +9,6 @@
 export const worldState = {
   features: [],
   onPointerDown: null,
+  // debug-only perspective grid overlay (toggled from the debug panel)
+  perspectiveGrid: false,
 };

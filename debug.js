@@ -18,6 +18,7 @@ export function initDebugPanel({ api }) {
   const speedValue = document.getElementById('debug-speed-value');
   const timeInput = document.getElementById('debug-time');
   const setTimeBtn = document.getElementById('debug-set-time');
+  const gridCheckbox = document.getElementById('debug-grid');
   const featureList = document.getElementById('debug-feature-list');
   const deleteBtn = document.getElementById('debug-delete');
   const addType = document.getElementById('debug-add-type');
@@ -34,6 +35,7 @@ export function initDebugPanel({ api }) {
     if (open) {
       renderFeatureList();
       updateTimeDisplay();
+      gridCheckbox.checked = api.grid.get();
     }
   }
 
@@ -93,6 +95,8 @@ export function initDebugPanel({ api }) {
     api.time.setTime(Number(timeInput.value));
     updateTimeDisplay();
   });
+
+  gridCheckbox.addEventListener('change', () => api.grid.set(gridCheckbox.checked));
 
   // ── object controls ──
   deleteBtn.addEventListener('click', () => {

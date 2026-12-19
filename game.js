@@ -307,6 +307,8 @@ const debugApi = createDebugApi({
     spawnedFlowers.length = 0;
     spawnedFlowers.push(...newFlowers);
   },
+  getPerspectiveGrid: () => worldState.perspectiveGrid,
+  setPerspectiveGrid: (visible) => { worldState.perspectiveGrid = visible; },
 });
 // Reads the WebGL snapshot via the running game — used by the golden check and
 // the e2e test to inspect the rendered world.
