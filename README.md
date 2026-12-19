@@ -1,10 +1,8 @@
 # Pixer
 
-A living pixel world that grows every day — rendered with Phaser 4.
-
-Each day an update is added. The game notices the new update and toasts
-**"hey, here is an update! just reload :-)"**. The user reloads, sees the world
-grew, and can take a light tour of what's new.
+A living pixel-art valley rendered with Phaser 4.3 World3D and WebGL.
+Each update adds models to the world. The journal lists them and offers a
+camera tour that follows the models in motion.
 
 ## Run
 
@@ -12,7 +10,11 @@ grew, and can take a light tour of what's new.
 npm run dev
 ```
 
-Then open http://localhost:4173
+Open http://localhost:4173 in a WebGL-enabled browser. Drag to orbit and
+tilt the camera, scroll or pinch to zoom, and use the centre camera button
+to reset the view. Click a model to inspect it. Select **Plant** and tap the
+grass to plant flowers. Escape exits planting mode. **Journal** contains the
+refresh button and the update history. The gear opens the debug panel.
 
 ## Add an update
 
@@ -33,6 +35,12 @@ Then:
 ```bash
 npm run update -- --file payload.json
 ```
+
+Coordinates are map positions. The origin of the 3D scene is at (240, 190)
+in the update file. Increasing x by 16 moves a model one metre right and
+increasing y by 10 moves it one metre toward the default camera. Moving
+models use that point as the anchor of their route. Place a duck at its
+pond's coordinates for swimming.
 
 The `date` field is optional (defaults to today). The `id` is derived from the
 date and title. Features must be one of the types in the registry — the single
@@ -63,14 +71,18 @@ tour, and takes screenshots into `shots/`.
 ## Verifying a change didn't shift the world
 
 The drawing is deterministic — every frame is a pure function of `t`, so a
-fixed clock gives a pixel-identical picture:
+fixed clock, viewport and camera give a repeatable picture. Use a fresh
+page at 1080 × 540 and the default camera for the reference shot.
 
 1. Capture stats before your change at a fixed clock:
    `agent-browser open http://localhost:4173/` (serve the game first),
    `agent-browser eval 'window.pixer.time.setTime(12)'`, then evaluate the
    stats expression in `.omp/skills/verify/SKILL.md`.
 2. Make the change, re-run the same expression at the same `t`, and compare:
-   the non-transparent pixel count must match exactly; mean RGB within ±1.
+   for changes intended to preserve the image, the non-transparent pixel
+   count must match exactly and mean RGB must stay within ±1. For intentional
+   artwork changes, compare screenshots and verify a round trip through
+   another time of day returns the identical frame.
 
 ## Agent skills
 
@@ -96,6 +108,8 @@ and pressing keys:
 - `pixer.time.get()` / `isPaused()` / `speed()` / `pause()` / `resume()` / `toggle()` / `step()` / `reset()` / `setSpeed(n)` / `setTime(t)`
 - `pixer.features.list()` — `[{ index, type, label, x, y }]`
 - `pixer.features.get(index)` — a copy of the feature, or null
+- `pixer.bounds(index)` — projected screen bounds of the live model
+- `pixer.grid.toggle()` — a one-metre grid on the meadow
 - `pixer.features.move(index, dx, dy)` — move by delta, returns the feature
 - `pixer.features.delete(index)` — delete, returns true/false
 - `pixer.features.add(type, x, y, opts?)` — add a feature (`opts.label`, `opts.note`, `opts.color`), returns the new feature
@@ -112,24 +126,22 @@ Everything is in-memory — nothing persists to `updates.json`.
 
 ## How it works
 
-- `index.html` — the page
-- `style.css` — styles
-- `constants.js` — the world dimensions (`WORLD_W`, `WORLD_H`)
-- `noise.js` — the deterministic `hash01` hash shared by world and features
-- `time.js` — the game clock (pause, step, speed, set, reset)
-- `world.js` — the drawing logic: `bakeStaticBase()` / `bakeStaticPath()` (one-time hills/meadow/path bakes) and the per-frame `drawSkyLayer()` / `drawGrassLayer()` / `drawFeatures()`
-- `graphics-ctx.js` — a tiny Canvas-2D-style adapter over a Phaser `Graphics` object (lets the drawing code run unchanged on Phaser)
-- `world-scene.js` — the Phaser `WorldScene`: the one place that talks to Phaser (Graphics objects, baked Image textures, `POINTER_DOWN` wiring)
-- `world-state.js` — live world state shared between `game.js` and the scene
-- `features/` — one file per feature type (`house.js` … `lantern.js`), each exporting `size`, `draw`, and optional `bounds`; `shared.js` holds the speckle loop and position helpers; `index.js` builds the registry (`featureTypes()`, `drawFeature()`, `featureBounds()`)
-- `sprites.js` — pixel-art sprites and the renderer
-- `updates.js` — fetches, sorts, and diffs updates (compares with localStorage); pure helpers with injectable args
-- `tour.js` — the light tour overlay (spotlight + card); consumes `featureBounds`
-- `debug.js` — the debug panel (time controls + feature list); types via `featureTypes()`
-- `debug-api.js` — the same operations as `window.pixer`, exposed for scripting
-- `game.js` — orchestrator: boots the Phaser game, DOM refs, updates loading, toast/changelog/feature-card wiring (the render loop belongs to Phaser)
-- `updates.json` — the updates (the source of truth)
-- `tools/serve.mjs` — tiny zero-dependency dev server
-- `tools/add-update.mjs` — CLI to add an update (`--dry-run` validates without writing)
-- `tools/test.mjs` — headless browser test
-- `test/` — unit tests (`node --test test/*.test.mjs`)
+- `world-scene.js` owns the WebGL world, responsive pixel resolution, ray
+  picking and model lifetime. A change to a feature replaces its model and
+  removes its old lights. The DOM shell in `game.js` shares state through
+  `world-state.js`.
+- `world.js` sets up pixel textures, the sky, shadows, fog and the sunlight
+  cycle. One day takes eight minutes. `time.js` supplies the clock for every
+  animation, including the moving light.
+- `landscape.js` creates the meadow, trail network, forest, windmill and
+  ground cover. `mountains.js` generates indexed meshes from stepped heights.
+- `camera.js` handles orbit, tilt, zoom, projection and ground intersections.
+  Tours in `tour.js` follow live transforms. The cursor and tour use the
+  same camera as the renderer.
+- `features/index.js` registers one module per update type. A module exports
+  `build(root, feature)` and attaches geometry to the supplied Mesh3D root.
+  It may return a function of `(seconds, daylight, ponds)` to animate existing
+  geometry. Keep local Y = 0 at the base. Mark smoke and similar effects
+  with `mesh.name = 'transient'` to exclude them from picking and framing.
+- `updates.json` holds the history. `updates.js` loads it and compares the
+  latest ID with local storage. Debug edits and planted flowers are temporary.

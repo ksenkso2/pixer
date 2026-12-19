@@ -1,23 +1,19 @@
-import { cloudPosition } from './shared.js';
+import { box, joint, random } from './shared.js';
 
-export const size = { w: 42, h: 18 };
-
-export function draw(ctx, feature, t) {
-  const { x: cx, y: cy } = cloudPosition(feature, t);
-  // cloud — with subtle shading
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.fillRect(cx + 4, cy + 6, 34, 8);
-  ctx.fillRect(cx + 8, cy + 2, 20, 6);
-  ctx.fillRect(cx + 12, cy, 12, 4);
-  ctx.fillRect(cx + 6, cy + 4, 8, 4);
-  ctx.fillRect(cx + 26, cy + 4, 8, 4);
-  // cloud shading — darker bottom edge
-  ctx.fillStyle = 'rgba(220, 220, 230, 0.6)';
-  ctx.fillRect(cx + 4, cy + 12, 34, 2);
-  ctx.fillRect(cx + 8, cy + 6, 20, 1);
+export function cumulus(root, seed) {
+  const rand = random(seed);
+  const cloud = joint(root);
+  for (let i = -7; i <= 7; i++) {
+    const h = Math.round((1 - Math.abs(i / 8)) * (2.1 + rand() * 2.1) + 0.5) * 0.83;
+    box(cloud, 0xfff9e9, i * 1.21, h/2, 0, 1.21, h, 2 + rand() * 2.9).setCastShadow(false);
+    box(cloud, 0xe7f0ff, i * 1.21, 0, 0, 1.21, 0.6, 3 + rand() * 3.3).setCastShadow(false);
+  }
+  return cloud;
 }
 
-export function bounds(feature, t) {
-  const pos = cloudPosition(feature, t);
-  return { x: pos.x, y: pos.y, w: 42, h: 18 };
+export function build(root, f) {
+  const cloud = cumulus(root, 78);
+  return t => {
+    cloud.setPosition(15 - 32 * Math.cos(0.009 * t + 1.2), 17.25 - f.y * 0.072, -26);
+  };
 }

@@ -1,4 +1,8 @@
-# Visual Style Guide — Pixer
+# Visual Style Guide — Pixer (archived 2D renderer)
+
+> This guide documents the previous flat canvas artwork. The current game uses
+> 3D models, world-space lighting and a perspective camera. See the [rendering
+> overview](README.md#how-it-works) for the active implementation.
 
 Single reference for the look and feel of Pixer, a living pixel-art world rendered
 with Phaser 4 (`pixelArt: true`, `Phaser.AUTO`). Written for implementers and agents

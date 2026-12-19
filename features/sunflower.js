@@ -1,35 +1,18 @@
-import { shadow } from './shared.js';
+import { box, joint, signs } from './shared.js';
 
-export const size = { w: 12, h: 24 };
-
-export function draw(ctx, feature, t) {
-  const { x, y } = feature;
-  shadow(ctx, x + 1, y + 24, 10, t);
-  // stem — with texture
-  ctx.fillStyle = '#3e7c3a';
-  ctx.fillRect(x + 5, y + 10, 2, 14);
-  ctx.fillStyle = '#2c5c2a';
-  ctx.fillRect(x + 5, y + 14, 1, 8);
-  // leaves
-  ctx.fillStyle = '#3e7c3a';
-  ctx.fillRect(x + 2, y + 16, 3, 2);
-  ctx.fillRect(x + 7, y + 16, 3, 2);
-  // leaf highlights
-  ctx.fillStyle = '#5aa843';
-  ctx.fillRect(x + 2, y + 16, 2, 1);
-  ctx.fillRect(x + 7, y + 16, 2, 1);
-  // petals — stepped, with variation
-  const sway = Math.round(Math.sin(t * 2 + feature.x) * 1.5);
-  ctx.fillStyle = '#ffd76a';
-  ctx.fillRect(x + 2 + sway, y, 8, 4);
-  ctx.fillRect(x + 1 + sway, y + 2, 10, 4);
-  ctx.fillRect(x + 2 + sway, y + 6, 8, 2);
-  // petal highlight — lighter stripe
-  ctx.fillStyle = '#ffe89a';
-  ctx.fillRect(x + 2 + sway, y, 8, 1);
-  // center — with texture
-  ctx.fillStyle = '#7a4a2e';
-  ctx.fillRect(x + 4 + sway, y + 2, 4, 4);
-  ctx.fillStyle = '#5a3a22';
-  ctx.fillRect(x + 5 + sway, y + 3, 2, 2);
+export function build(root) {
+  const stem = joint(root);
+  box(stem, 0x42843e, 0, 0.72, 0, 0.075, 1.44, 0.075);
+  for (const s of signs) {
+    box(stem, 0x589139, s * 0.17, 0.64 + s * 0.13, 0, 0.4, 0.1, 0.22).rotationZ = s * 0.55;
+  }
+  const head = joint(stem, 0, 1.49);
+  head.rotationX = -0.26;
+  for (let i = 0; i < 12; i++) {
+    const petal = joint(head);
+    petal.rotationZ = i * Math.PI / 6;
+    box(petal, i % 2 ? 0xffbd18 : 0xffe027, 0, 0.254, 0, 0.14, 0.21, 0.1);
+  }
+  box(head, 0x773c1d, 0, 0, 0.034, 0.34, 0.34, 0.15, 'bark');
+  return t => { stem.rotationZ = 0.07 * Math.sin(t * 2.45) - 0.13; };
 }

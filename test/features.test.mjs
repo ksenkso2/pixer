@@ -1,50 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
-import { featureTypes, drawFeature, featureBounds } from '../features/index.js';
-import { depthScale } from '../features/shared.js';
-import {
-  birdPosition,
-  cloudPosition,
-  npcPosition,
-  duckPosition,
-  butterflyPosition,
-  snailPosition,
-  catTail,
-} from '../features/shared.js';
+import { featureTypes, createModel } from '../features/index.js';
+import { circuit, walk, footfall } from '../features/npc.js';
+import { flight as bird } from '../features/bird.js';
+import { duckPosition } from '../features/duck.js';
+import { shore } from '../features/pond.js';
+import { jet, flight } from '../features/fountain.js';
+import { daylight } from '../world.js';
+import { pathEdge } from '../landscape.js';
+import { makeWorld } from './world-fixture.mjs';
 
 const EXPECTED_TYPES = [
   'house', 'tree', 'tree2', 'rock', 'sign', 'well', 'garden', 'fountain', 'lamp', 'npc',
   'bird', 'cloud', 'flower', 'pond', 'duck', 'butterfly', 'mushroom', 'bush', 'cat', 'flag',
   'sunflower', 'snail', 'fence', 'bench', 'lantern',
 ];
-
-const T_VALUES = [0, 1, 5];
-
-// A minimal 2D context stub — records fillRect calls so tests can verify the
-// draw functions actually draw at helper-derived positions.
-function stubCtx() {
-  const calls = [];
-  const ctx = {
-    fillStyle: null,
-    globalAlpha: 1,
-    fillRect(x, y, w, h) {
-      calls.push({ x, y, w, h, style: ctx.fillStyle });
-    },
-    save() {},
-    restore() {},
-    beginPath() {},
-    rect() {},
-    clip() {},
-    drawImage() {},
-    clearRect() {},
-  };
-  return { ctx, calls };
-}
-
-async function mod(type) {
-  return import(`../features/${type}.js`);
-}
 
 test('featureTypes() returns exactly the 25 known types, in order', () => {
   assert.deepEqual(featureTypes(), EXPECTED_TYPES);
@@ -64,216 +35,98 @@ test('every feature type used in updates.json is registered (and all 25 are used
   assert.equal(used.size, 25, `expected all 25 types used in updates.json, got ${used.size}`);
 });
 
-test('every type exports a positive size and a draw function', async () => {
-  for (const type of featureTypes()) {
-    const m = await mod(type);
-    assert.ok(m.size && typeof m.size.w === 'number' && typeof m.size.h === 'number', `${type}.size is { w, h }`);
-    assert.ok(m.size.w > 0 && m.size.h > 0, `${type}.size is positive`);
-    assert.equal(typeof m.draw, 'function', `${type}.draw is a function`);
+test('all 25 models have solid geometry and deterministic, nonempty world bounds', async () => {
+  const { updates } = JSON.parse(await readFile(new URL('../updates.json', import.meta.url), 'utf8'));
+  const world = makeWorld();
+  for (const f of updates.flatMap(u => u.features)) {
+    const model = createModel(world, f);
+    assert.ok(model.parts.length > 0, f.type);
+    assert.ok(model.parts.every(m => m.world === world && m.geometry), f.type);
+    let initial;
+    for (const t of [0, 3.75, 12, 300, 0]) {
+      model.animate?.(t, daylight(t).day);
+      const b = model.bounds();
+      assert.ok(Object.values(b).every(Number.isFinite), f.type);
+      assert.ok(b.maxX > b.minX && b.maxY > b.minY && b.maxZ > b.minZ, f.type);
+      if (t === 0 && initial) assert.deepEqual(b, initial, f.type);
+      initial ??= b;
+    }
+  }
+  assert.equal(createModel(world, { type: 'unknown' }), null);
+});
+
+test('motion and selection share one set of articulated meshes', () => {
+  const world = makeWorld();
+  for (const type of ['duck', 'cat', 'npc', 'flag', 'bird', 'butterfly', 'snail', 'cloud']) {
+    const model = createModel(world, { type, x: 240, y: 190 });
+    model.animate(0, 1);
+    const first = model.parts.map(m => m.getBounds());
+    const count = world.meshes.length;
+    model.animate(2, 1);
+    assert.notDeepEqual(model.parts.map(m => m.getBounds()), first, type);
+    assert.equal(world.meshes.length, count);
   }
 });
 
-test('static types (no custom bounds) bound exactly to their size', async () => {
-  for (const type of featureTypes()) {
-    const m = await mod(type);
-    if (typeof m.bounds === 'function') continue; // moving types have custom bounds
-    const feature = { type, x: 10, y: 20 };
-    const b = featureBounds(feature, 0);
-    const w0 = m.size.w, h0 = m.size.h;
-    const feetX = 10 + w0 / 2;
-    const feetY = 20 + h0;
-    const scale = depthScale(feetY);
-    const w = w0 * scale, h = h0 * scale;
-    assert.deepEqual(b, { x: feetX - w / 2, y: feetY - h, w, h }, `${type} bounds equal scaled size`);
+test('the traveller stays on the path through both turns with a planted stance foot', () => {
+  const dt = 1 / 60;
+  for (let t = 0; t < circuit / 0.88; t += dt) {
+    const a = walk(t), b = walk(t + dt);
+    assert.ok(pathEdge(a.x, a.z) < -0.3);
+    const speed = Math.hypot(a.x - b.x, a.z - b.z) / dt;
+    assert.ok(speed > 0.84 && speed < 0.89);
+    const turn = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw));
+    assert.ok(Math.abs(turn) < 3.5 * dt);
+    const feet = [-1, 1].map(side => footfall(a.distance, side));
+    assert.ok(feet.some(p => p.y === 0));
+    assert.ok(Math.hypot(feet[0].x - feet[1].x, feet[0].z - feet[1].z) > 0.25);
+    for (const side of [-1, 1]) {
+      const f = footfall(a.distance, side), next = footfall(b.distance, side);
+      if (f.y === 0 && next.y === 0) assert.ok(Math.hypot(f.x - next.x, f.z - next.z) < 1e-10);
+    }
   }
 });
 
-test('cat bounds track the live head bob and tail tip', () => {
-  const feature = { type: 'cat', x: 180, y: 230 };
-  for (const t of T_VALUES) {
-    const headBob = Math.round(Math.sin(t * 2) * 0.5 + 0.5);
-    const tail = catTail(feature, t);
-    const b = featureBounds(feature, t);
-    const top = feature.y - 2 + headBob;
-    const bottom = feature.y + 19 + tail;
-    const feetX = feature.x + 10;
-    const feetY = bottom;
-    const scale = depthScale(feetY);
-    const w = 20 * scale, h = (bottom - top) * scale;
-    assert.equal(b.x, feetX - w / 2);
-    assert.equal(b.y, feetY - h);
-    assert.equal(b.w, w);
-    assert.equal(b.y + b.h, feetY); // bottom edge covers the tail tip (feet anchor preserved)
+test('duck stays in water and both duck and bird face along their velocity', () => {
+  for (let t = -3; t < 35; t += 0.07) {
+    const p = duckPosition(t);
+    const [left, right] = shore(p.z / 1.95);
+    assert.ok(p.x - 0.6 > left && p.x + 0.6 < right);
+    for (const path of [duckPosition, bird]) {
+      const a = path(t), b = path(t + 0.0001);
+      const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+      assert.ok(Math.cos(yaw - a.yaw) > 0.99999);
+    }
   }
 });
 
-test('butterfly bounds cover the antennae (drawn at by-2)', () => {
-  const feature = { type: 'butterfly', x: 400, y: 190 };
-  for (const t of T_VALUES) {
-    const pos = butterflyPosition(feature, t);
-    const b = featureBounds(feature, t);
-    const feetX = pos.x + 6;
-    const feetY = pos.y + 4;
-    const scale = depthScale(feetY);
-    const w = 12 * scale, h = 6 * scale;
-    assert.equal(b.x, feetX - w / 2);
-    assert.equal(b.y, feetY - h);
-    assert.equal(b.w, w);
-    assert.equal(b.y + b.h, feetY); // spans to the body bottom (feet anchor preserved)
+test('fountain streams accelerate downwards and land inside the basin', () => {
+  const dt = 0.01;
+  const acceleration = (jet(2*dt).y - 2*jet(dt).y + jet(0).y) / dt ** 2;
+  assert.ok(Math.abs(acceleration + 9.81) < 1e-9);
+  assert.ok(jet(dt).y > jet(0).y);
+  assert.ok(Math.abs(jet(flight).y - 0.47) < 1e-8);
+  assert.ok(jet(flight).radius < 1.16);
+});
+
+test('light and fog follow the same continuous eight-minute day', () => {
+  assert.equal(daylight(12).day, 1);
+  assert.equal(daylight(300).day, 0);
+  for (let t = 0; t < 480; t++) {
+    assert.ok(Math.abs(daylight(t).elevation - daylight(t + 480).elevation) < 1e-12);
+    assert.ok(Math.abs(daylight(t).day - daylight(t + 1).day) < 0.03);
   }
 });
 
-test('bird y-arc stays within [20, 90]', () => {
-  const feature = { type: 'bird', x: 0, y: 40 };
-  for (let t = 0; t < 60; t += 0.25) {
-    const pos = birdPosition(feature, t);
-    assert.ok(pos.y >= 20 && pos.y <= 90, `y clamped (t=${t})`);
-  }
-});
-
-test('bird draw and bounds use the shared birdPosition helper', () => {
-  const feature = { type: 'bird', x: 0, y: 40 };
-  for (const t of T_VALUES) {
-    const pos = birdPosition(feature, t);
-    const { ctx, calls } = stubCtx();
-    drawFeature(ctx, feature, t);
-    assert.ok(
-      calls.some((c) => c.x === pos.x + 2 && c.y === pos.y + 2 && c.w === 6 && c.h === 3),
-      `body not drawn at helper position (t=${t})`);
-    assert.deepEqual(featureBounds(feature, t), { x: pos.x, y: pos.y, w: 16, h: 10 });
-  }
-});
-
-test('cloud draw and bounds use the shared cloudPosition helper', () => {
-  const feature = { type: 'cloud', x: 0, y: 30 };
-  for (const t of T_VALUES) {
-    const pos = cloudPosition(feature, t);
-    const { ctx, calls } = stubCtx();
-    drawFeature(ctx, feature, t);
-    assert.ok(
-      calls.some((c) => c.x === pos.x + 4 && c.y === pos.y + 6 && c.w === 34 && c.h === 8),
-      `body not drawn at helper position (t=${t})`);
-    assert.deepEqual(featureBounds(feature, t), { x: pos.x, y: pos.y, w: 42, h: 18 });
-  }
-});
-
-test('npc draw and bounds use the shared npcPosition helper', () => {
-  const feature = { type: 'npc', x: 160, y: 185 };
-  for (const t of T_VALUES) {
-    const pos = npcPosition(feature, t);
-    const bob = Math.round(Math.sin(t * 6 + feature.x * 1.3));
-    const { ctx, calls } = stubCtx();
-    drawFeature(ctx, feature, t);
-    assert.ok(
-      calls.some((c) => c.x === pos.x + 4 && c.y === pos.y + 8 + bob && c.w === 10 && c.h === 10),
-      `body not drawn at helper position (t=${t})`);
-    const feetX = pos.x + 9;
-    const feetY = pos.y + 26;
-    const scale = depthScale(feetY);
-    const w = 18 * scale, h = 26 * scale;
-    assert.deepEqual(featureBounds(feature, t), { x: feetX - w / 2, y: feetY - h, w, h });
-  }
-});
-
-test('npc roams inside its zone with eased speed and facing', () => {
-  const feature = { type: 'npc', x: 160, y: 185 };
-  let minX = Infinity, maxX = -Infinity;
-  for (let t = 0; t < 120; t += 0.5) {
-    const pos = npcPosition(feature, t);
-    minX = Math.min(minX, pos.x);
-    maxX = Math.max(maxX, pos.x);
-    assert.ok(pos.x >= 0 && pos.x + 18 <= 480 - 18 + 18, `x in bounds (t=${t})`);
-    assert.ok(pos.x >= 100 && pos.x <= 220, `x inside the roam zone (t=${t})`);
-    assert.equal(pos.y, feature.y, `y fixed (t=${t})`);
-    const facingOk = pos.x !== 160; // position not pinned
-    assert.ok(typeof pos.facing === 'number');
-  }
-  const range = maxX - minX;
-  assert.ok(range > 20, `x actually moves (range ${range})`);
-});
-
-test('duck draw and bounds use the shared duckPosition helper', () => {
-  const feature = { type: 'duck', x: 330, y: 225 };
-  for (const t of T_VALUES) {
-    const pos = duckPosition(feature, t);
-    const { ctx, calls } = stubCtx();
-    drawFeature(ctx, feature, t);
-    assert.ok(
-      calls.some((c) => c.x === pos.x && c.y === pos.y && c.w === 10 && c.h === 5),
-      `body not drawn at helper position (t=${t})`);
-    const headLeft = pos.facing > 0 ? pos.x : pos.x - 6;
-    const feetX = headLeft + 8;
-    const feetY = pos.y + 5;
-    const scale = depthScale(feetY);
-    const w = 16 * scale, h = 7 * scale;
-    assert.deepEqual(featureBounds(feature, t), { x: feetX - w / 2, y: feetY - h, w, h });
-  }
-});
-
-test('snail draw and bounds use the shared snailPosition helper', () => {
-  const feature = { type: 'snail', x: 360, y: 250 };
-  for (const t of T_VALUES) {
-    const pos = snailPosition(feature, t);
-    const lean = Math.round(Math.sin(t * Math.PI));
-    const { ctx, calls } = stubCtx();
-    drawFeature(ctx, feature, t);
-    assert.ok(
-      calls.some((c) => c.x === pos.x + lean && c.y === pos.y + 4 && c.w === 9 && c.h === 3),
-      `body not drawn at helper position (t=${t})`);
-    const feetX = (pos.x - 1) + 6;
-    const feetY = pos.y + 7;
-    const scale = depthScale(feetY);
-    const w = 12 * scale, h = 7 * scale;
-    assert.deepEqual(featureBounds(feature, t), { x: feetX - w / 2, y: feetY - h, w, h });
-  }
-});
-
-test('snail roams inside its zone', () => {
-  const feature = { type: 'snail', x: 360, y: 250 };
-  let minX = Infinity, maxX = -Infinity;
-  for (let t = 0; t < 120; t += 0.5) {
-    const pos = snailPosition(feature, t);
-    minX = Math.min(minX, pos.x);
-    maxX = Math.max(maxX, pos.x);
-    assert.ok(pos.x >= 330 && pos.x <= 390, `x inside the roam zone (t=${t})`);
-    assert.equal(pos.y, feature.y, `y fixed (t=${t})`);
-    assert.ok(typeof pos.facing === 'number');
-  }
-  assert.ok(maxX - minX > 10, `x actually moves (range ${maxX - minX})`);
-});
-
-test('butterfly draw uses the shared butterflyPosition helper', () => {
-  const feature = { type: 'butterfly', x: 400, y: 190 };
-  for (const t of T_VALUES) {
-    const pos = butterflyPosition(feature, t);
-    const { ctx, calls } = stubCtx();
-    drawFeature(ctx, feature, t);
-    assert.ok(
-      calls.some((c) => c.x === pos.x + 4 && c.y === pos.y && c.w === 2 && c.h === 4),
-      `body not drawn at helper position (t=${t})`);
-  }
-});
-
-test('cat draw uses the catTail helper', () => {
-  const feature = { type: 'cat', x: 180, y: 230 };
-  for (const t of T_VALUES) {
-    const tail = catTail(feature, t);
-    const { ctx, calls } = stubCtx();
-    drawFeature(ctx, feature, t);
-    assert.ok(
-      calls.some((c) => c.x === feature.x + 16 && c.y === feature.y + 10 + tail && c.w === 3 && c.h === 8),
-      `tail not drawn at the helper position (t=${t})`);
-  }
-});
-
-test('unknown types draw and bound without crashing', () => {
-  const feature = { type: 'does-not-exist', x: 10, y: 20 };
-  const { ctx } = stubCtx();
-  assert.doesNotThrow(() => drawFeature(ctx, feature, 0));
-  const b = featureBounds(feature, 0);
-  const feetX = 10 + 12;
-  const feetY = 20 + 24;
-  const scale = depthScale(feetY);
-  const w = 24 * scale, h = 24 * scale;
-  assert.deepEqual(b, { x: feetX - w / 2, y: feetY - h, w, h });
+test('removing the pond leaves the duck resting on the ground without a wake', () => {
+  const world = makeWorld();
+  const model = createModel(world, { type: 'duck', x: 240, y: 190 });
+  model.animate(1, 1, []);
+  const rest = model.bounds();
+  assert.ok(Math.abs(rest.minY) < 0.001);
+  assert.ok(world.meshes.filter(m => m.name === 'transient').every(m => !m.visible));
+  model.animate(4, 1, []);
+  assert.deepEqual(rest, model.bounds());
+  model.animate(4, 1, [{ x: 0, z: 0 }]);
+  assert.notDeepEqual(rest, model.bounds());
 });

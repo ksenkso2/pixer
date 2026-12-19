@@ -8,22 +8,22 @@
       "features": [
         {
           "type": "house",
-          "x": 40,
-          "y": 142,
+          "x": 132,
+          "y": 150,
           "label": "The little house",
           "note": "The heart of the world. It has been here since day one."
         },
         {
           "type": "tree",
-          "x": 380,
-          "y": 150,
+          "x": 366,
+          "y": 162,
           "label": "The old tree",
           "note": "A tree that has seen many days pass."
         },
         {
           "type": "sign",
-          "x": 130,
-          "y": 180,
+          "x": 257,
+          "y": 199,
           "label": "The sign",
           "note": "It marks the dirt path through the meadow."
         }
@@ -37,15 +37,15 @@
       "features": [
         {
           "type": "fountain",
-          "x": 350,
-          "y": 185,
+          "x": 299,
+          "y": 164,
           "label": "The fountain",
           "note": "Water splashing in the middle of the meadow."
         },
         {
           "type": "lamp",
-          "x": 100,
-          "y": 150,
+          "x": 200,
+          "y": 187,
           "label": "The lamp",
           "note": "A lamp that glows warmly along the path."
         }
@@ -59,11 +59,11 @@
       "features": [
         {
           "type": "npc",
-          "x": 160,
-          "y": 185,
+          "x": 240,
+          "y": 190,
           "color": "#e8792e",
           "label": "The little wanderer",
-          "note": "A small character that bobs up and down in the meadow."
+          "note": "A traveller follows the winding path through the valley."
         },
         {
           "type": "bird",
@@ -75,14 +75,14 @@
         {
           "type": "cloud",
           "x": 0,
-          "y": 30,
+          "y": 41,
           "label": "The cloud",
           "note": "A cloud that drifts slowly across the sky."
         },
         {
           "type": "flower",
-          "x": 400,
-          "y": 211,
+          "x": 258,
+          "y": 220,
           "color": "#ff7eb6",
           "label": "The flower",
           "note": "A flower that sways gently in the breeze."
@@ -93,35 +93,35 @@
       "id": "2026-12-17-the-well-and-the-garden",
       "date": "2026-12-17",
       "title": "The well and the garden",
-      "description": "A well appears in the meadow, a garden sprouts, a rock sits by the path, and a tree2 grows.",
+      "description": "A well appears in the meadow, a garden sprouts, a rock sits by the path, and a maple grows.",
       "features": [
         {
           "type": "well",
-          "x": 160,
-          "y": 163,
+          "x": 232,
+          "y": 139,
           "label": "The well",
           "note": "A well appears in the meadow."
         },
         {
           "type": "garden",
-          "x": 420,
-          "y": 195,
+          "x": 103,
+          "y": 193,
           "label": "The garden",
           "note": "A garden sprouts in the meadow."
         },
         {
           "type": "rock",
-          "x": 100,
-          "y": 220,
+          "x": 147,
+          "y": 234,
           "label": "The rock",
           "note": "A rock sits by the path."
         },
         {
           "type": "tree2",
-          "x": 430,
-          "y": 156,
-          "label": "The tree2",
-          "note": "A tree2 grows in the meadow."
+          "x": 52,
+          "y": 151,
+          "label": "The garden maple",
+          "note": "A maple shelters the vegetable beds."
         }
       ]
     },
@@ -133,22 +133,22 @@
       "features": [
         {
           "type": "pond",
-          "x": 330,
-          "y": 225,
+          "x": 313,
+          "y": 226,
           "label": "The pond",
           "note": "A small pond appears in the meadow, with ripples on the surface."
         },
         {
           "type": "duck",
-          "x": 330,
-          "y": 225,
+          "x": 313,
+          "y": 226,
           "label": "The duck",
-          "note": "A duck swims back and forth in the pond."
+          "note": "The duck circles the lily pads, leaving ripples behind."
         },
         {
           "type": "butterfly",
-          "x": 430,
-          "y": 220,
+          "x": 262,
+          "y": 228,
           "label": "The butterfly",
           "note": "A butterfly flutters above the flowers.",
           "color": "#ff7eb6"
@@ -159,26 +159,26 @@
       "id": "2026-12-17-the-mushroom-and-the-cat",
       "date": "2026-12-17",
       "title": "The mushroom and the cat",
-      "description": "A mushroom grows by the well, a bush appears in the meadow, and a cat sits by the path.",
+      "description": "A mushroom grows by the rocks, a bush appears in the meadow, and a cat sits by the path.",
       "features": [
         {
           "type": "mushroom",
-          "x": 60,
-          "y": 230,
+          "x": 158,
+          "y": 231,
           "label": "The mushroom",
-          "note": "A mushroom grows by the well."
+          "note": "A red cap peeks out beside the rocks."
         },
         {
           "type": "bush",
-          "x": 205,
-          "y": 181,
+          "x": 346,
+          "y": 191,
           "label": "The bush",
           "note": "A bush appears in the meadow."
         },
         {
           "type": "cat",
-          "x": 180,
-          "y": 230,
+          "x": 196,
+          "y": 210,
           "label": "The cat",
           "note": "A cat sits by the path, tail swishing."
         }
@@ -192,23 +192,23 @@
       "features": [
         {
           "type": "flag",
-          "x": 250,
-          "y": 160,
+          "x": 216,
+          "y": 112,
           "label": "The flag",
           "note": "A flag waves by the path.",
-          "color": "#c96f4a"
+          "color": "#ed5736"
         },
         {
           "type": "sunflower",
-          "x": 85,
-          "y": 201,
+          "x": 118,
+          "y": 220,
           "label": "The sunflower",
           "note": "A sunflower sways in the meadow."
         },
         {
           "type": "snail",
-          "x": 360,
-          "y": 250,
+          "x": 246,
+          "y": 243,
           "label": "The snail",
           "note": "A snail crawls along the ground."
         }
@@ -222,22 +222,22 @@
       "features": [
         {
           "type": "fence",
-          "x": 170,
-          "y": 215,
+          "x": 110,
+          "y": 197,
           "label": "The fence",
           "note": "A fence appears along the path."
         },
         {
           "type": "bench",
-          "x": 100,
-          "y": 215,
+          "x": 153,
+          "y": 216,
           "label": "The bench",
           "note": "A bench sits by the meadow."
         },
         {
           "type": "lantern",
-          "x": 120,
-          "y": 200,
+          "x": 181,
+          "y": 225,
           "label": "The lantern",
           "note": "A lantern glows along the path."
         }

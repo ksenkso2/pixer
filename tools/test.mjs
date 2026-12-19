@@ -7,7 +7,7 @@
 // updates.json is never touched.
 
 import { spawn } from 'node:child_process';
-import { writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 
@@ -25,9 +25,9 @@ const TEST_UPDATES = {
       title: 'The test update',
       description: 'A test update with a few features.',
       features: [
-        { type: 'fountain', x: 350, y: 185, label: 'The fountain', note: 'A fountain appears in the meadow.' },
-        { type: 'lamp', x: 100, y: 160, label: 'The lamp', note: 'A lamp lights the path.' },
-        { type: 'npc', x: 160, y: 185, color: '#e8792e', label: 'The wanderer', note: 'A little character bobs in the meadow.' },
+        { type: 'fountain', x: 299, y: 164, label: 'The fountain', note: 'A fountain appears in the meadow.' },
+        { type: 'lamp', x: 200, y: 187, label: 'The lamp', note: 'A lamp lights the path.' },
+        { type: 'npc', x: 240, y: 190, color: '#e8792e', label: 'The wanderer', note: 'A little traveller walks the trail.' },
       ],
     },
   ],
@@ -98,6 +98,7 @@ async function main() {
   console.log('Pixer test');
   console.log('─'.repeat(40));
 
+  await mkdir(SHOTS_DIR, { recursive: true });
   await writeFile(TMP_PATH, JSON.stringify(TEST_UPDATES, null, 2));
   log('wrote temp updates file');
 
@@ -133,11 +134,44 @@ async function main() {
     if (Number(pixelCount) > 10000) ok(`world rendered (${pixelCount} non-transparent pixels)`);
     else fail(`world looks blank (${pixelCount} non-transparent pixels)`);
 
+    const sceneCheck = await agentEval(`
+      (async () => {
+        const { worldState } = await import('./world-state.js');
+        const view = worldState.view;
+        if (!view?.world.shadowContext || view.models.size !== 3) return false;
+        const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        pixer.time.setTime(1);
+        await frame();
+        const rect = pixer.bounds(2);
+        view.select(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (document.getElementById('feature-card-label').textContent !== 'The wanderer') return false;
+        document.getElementById('feature-card-close').click();
+        document.getElementById('zoom-in').click();
+        if (pixer.bounds(2).height <= rect.height) return false;
+        document.getElementById('reset-view').click();
+        const w = view.world;
+        const ground = w.camera.project(5, 0, 3);
+        document.getElementById('plant-btn').click();
+        view.select(ground.x / w.width * innerWidth, ground.y / w.height * innerHeight);
+        view.select(innerWidth / 2, 0);
+        await frame();
+        const flower = pixer.features.get(3);
+        if (view.models.size !== 4 || flower?.x !== 320 || flower.y !== 220) return false;
+        pixer.features.delete(3);
+        document.getElementById('plant-btn').click();
+        pixer.time.setTime(6);
+        await frame();
+        return view.models.size === 3 && Math.abs(pixer.bounds(2).left - rect.left) > 2;
+      })()
+    `);
+    if (sceneCheck === 'true') ok('3D shadows, model picking, zoom, ground planting, deletion and walking');
+    else fail('3D scene interaction check failed');
+
     // 4. screenshot the world
     await agent(['screenshot', `${SHOTS_DIR}/world.png`]);
     ok('screenshot saved: shots/world.png');
 
-    // 5. click "see what's new"
+    // 5. take the latest tour
     await agentEval(`document.getElementById('toast-tour').click()`);
     await agent(['wait', '500']);
     const tourHidden = await agentEval(`document.getElementById('tour-overlay').hidden`);
@@ -152,12 +186,7 @@ async function main() {
     for (let i = 0; i < 10; i++) {
       const hidden = await agentEval(`document.getElementById('tour-overlay').hidden`);
       if (hidden === 'true') break;
-      const nextLabel = await agentEval(`document.getElementById('tour-next').textContent`);
-      if (nextLabel.includes('done')) {
-        await agentEval(`document.getElementById('tour-next').click()`);
-      } else {
-        await agentEval(`document.getElementById('tour-next').click()`);
-      }
+      await agentEval(`document.getElementById('tour-next').click()`);
       await agent(['wait', '300']);
     }
     const finalHidden = await agentEval(`document.getElementById('tour-overlay').hidden`);

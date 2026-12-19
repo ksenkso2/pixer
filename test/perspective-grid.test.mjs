@@ -1,41 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { drawPerspectiveGrid } from '../world.js';
+import { buildGrid } from '../world.js';
+import { makeWorld } from './world-fixture.mjs';
+import { positionCamera, groundPoint, screenRect } from '../camera.js';
+import { mapPoint, editorPoint } from '../constants.js';
+import { mountains, elevation } from '../mountains.js';
 import { createDebugApi } from '../debug-api.js';
-
-function recordingCtx() {
-  const calls = [];
-  return {
-    calls,
-    fillStyle: '#000000',
-    fillRect(x, y, w, h) { calls.push({ x, y, w, h }); },
-  };
-}
-
-test('perspective grid draws only on the ground, in integer 1px steps', () => {
-  const ctx = recordingCtx();
-  drawPerspectiveGrid(ctx);
-  assert.ok(ctx.calls.length > 100, 'grid has many pixels');
-  for (const c of ctx.calls) {
-    assert.ok(Number.isInteger(c.x) && Number.isInteger(c.y), `integer coords: ${JSON.stringify(c)}`);
-    assert.ok(c.w >= 1 && c.h >= 1, `positive-size rects only: ${JSON.stringify(c)}`);
-    assert.ok(c.y >= 180, `grid stays at/below the horizon: ${JSON.stringify(c)}`);
-    assert.ok(c.x >= 0 && c.x < 540, `grid stays on canvas: ${JSON.stringify(c)}`);
-  }
-});
-
-test('perspective grid fans from the vanishing point and spaces rows in depth', () => {
-  const ctx = recordingCtx();
-  drawPerspectiveGrid(ctx);
-  // vanishing point marker at canvas center on the horizon
-  assert.ok(ctx.calls.some((c) => c.x === 268 && c.y === 180), 'VP marker present');
-  // every longitudinal reaches the bottom edge
-  assert.ok(ctx.calls.some((c) => c.y === 269), 'longitudinals reach the bottom');
-  // transverse rows: first near the horizon, last spread toward the viewer
-  const rowYs = [...new Set(ctx.calls.filter((c) => c.x === 0).map((c) => c.y))].sort((a, b) => a - b);
-  assert.ok(rowYs.length >= 7, `transverse rows present: ${rowYs}`);
-  assert.ok(rowYs[1] - rowYs[0] < rowYs[rowYs.length - 1] - rowYs[rowYs.length - 2], 'row spacing grows toward the viewer');
-});
 
 test('debug api grid get/set/toggle', () => {
   let visible = false;
@@ -52,4 +22,49 @@ test('debug api grid get/set/toggle', () => {
   assert.equal(api.grid.get(), true);
   assert.equal(api.grid.toggle(), false);
   assert.equal(api.grid.set(1), true, 'set coerces to boolean');
+});
+
+test('the 1m terrain grid converges under perspective and rotates with the camera', () => {
+  const w = makeWorld();
+  const grid = buildGrid(w);
+  assert.equal(grid.children.length, 62);
+  assert.ok(grid.children.every(m => m.getBounds().minY > 0 && m.getBounds().maxY < 0.04));
+  for (const yaw of [0, 0.72, -0.72]) {
+    positionCamera(w, { zoom: 1.2, yaw, tilt: 1 });
+    const depth = z => w.camera.project(0, 0, z).y;
+    assert.ok(depth(4) - depth(3) > depth(-6) - depth(-7));
+  }
+});
+
+test('projection, picking and editor coordinates round-trip at phone and desktop sizes', () => {
+  for (const w of [makeWorld(), makeWorld(225, 490)]) {
+    for (const yaw of [0, -0.6, 0.6]) {
+      positionCamera(w, { zoom: 1.25, yaw, tilt: 0.4 });
+      const { x, z } = mapPoint(308, 192);
+      const p = w.camera.project(x, 0, z);
+      assert.deepEqual(groundPoint(w.camera.getRay(p.x, p.y)), editorPoint(x, z));
+      const projected = screenRect(w.addBox(x, 1, z, 1, 2, 1).getBounds(), w,
+        { left: 5, top: 12, width: w.width * 2, height: w.height * 2 });
+      assert.ok(projected.left <= p.x * 2 + 5 && projected.left + projected.width >= p.x * 2 + 5);
+      assert.ok(projected.top <= p.y * 2 + 12 && projected.top + projected.height >= p.y * 2 + 12);
+    }
+  }
+  for (const [x, y] of [[0, 1], [0, -1], [25, -1]]) {
+    assert.equal(groundPoint({ origin: {x,y:5,z:0}, direction: {x:0,y,z:0} }), null);
+  }
+});
+
+test('the valley floor is clear and all mountain faces fit indexed WebGL buffers', () => {
+  assert.equal(elevation(0, 0), 0);
+  let faces = 0;
+  mountains({
+    createGeometry(key, vertices, uvs, indices, normals, colors) {
+      assert.ok(vertices.length / 3 <= 65535);
+      assert.equal(colors.length, vertices.length / 3);
+      assert.ok(indices.every(i => i >= 0 && i < colors.length));
+      faces += indices.length / 6;
+    },
+    addMesh() { return { setCastShadow() {} }; },
+  });
+  assert.ok(faces > 10000);
 });

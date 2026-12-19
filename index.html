@@ -9,18 +9,70 @@
 <body>
   <div id="game-container" role="application" aria-label="The Pixer world"></div>
 
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="sun" viewBox="0 0 18 18">
+      <path fill="#d17826" d="M8 0h2v3H8zM8 15h2v3H8zM0 8h3v2H0zM15 8h3v2h-3zM2 2h2v1h1v2H3V4H2zm11 1h1V2h2v2h-1v1h-2zM2 14h1v-1h2v2H4v1H2zm11-1h2v1h1v2h-2v-1h-1zM7 4h4v1h2v2h1v4h-1v2h-2v1H7v-1H5v-2H4V7h1V5h2z"/>
+      <path fill="#ffb828" d="M7 5h4v1h1v1h1v4h-1v1h-1v1H7v-1H6v-1H5V7h1V6h1z"/>
+      <path fill="#ffe458" d="M7 5h4v1h1v4h-1v1H6v-1H5V7h1V6h1z"/>
+      <path fill="#fffada" d="M7 6h2v1H8v1H6V7h1z"/>
+    </symbol>
+    <symbol id="moon" viewBox="0 0 18 18">
+      <path fill="#675598" d="M5 1h6v2H9v2H8v4h2v2h5v-1h2v3h-2v2h-3v2H6v-1H4v-2H2v-2H1V6h1V4h2V2h1z"/>
+      <path fill="#b9bbff" d="M5 3h3v1H7v6h2v2h5v1h-2v2H6v-1H5v-1H3V6h1V4h1z"/>
+      <path fill="#ebb443" d="M14 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/>
+    </symbol>
+    <symbol id="book" viewBox="0 0 18 18">
+      <path fill="#492d26" d="M4 1h11v1h1v14H4v-1H2V3h2z"/>
+      <path fill="#ba4c30" d="M4 3h10v9H4z"/>
+      <path fill="#f58945" d="M5 2h10v1H5zM4 3h1v9H4z"/>
+      <path fill="#ffdf92" d="M4 13h10v2H4zM7 5h6v1H7zM7 7h4v1H7z"/>
+      <path fill="#3c6359" d="M10 13h3v5h-1v-1h-1v1h-1z"/>
+    </symbol>
+    <symbol id="sprout" viewBox="0 0 18 18">
+      <path fill="#315939" d="M0 4h6v1h2v2h1V4h2V2h6v5h-1v2h-2v1h-4v5H8v-4H4v-1H2V8H1V6H0z"/>
+      <path fill="#6ba934" d="M2 5h4v1h1v1h1v3H5V9H3V7H2zm8 1h1V5h1V4h4v2h-1v2h-2v1h-3z"/>
+      <path fill="#b4d847" d="M2 5h4v1h1v1H4V6H2zm9 0h1V3h4v2h-3v1h-2z"/>
+      <path fill="#6b402a" d="M4 15h2v-2h6v1h2v1h2v2H2v-1h2z"/>
+      <path fill="#c17d38" d="M5 15h2v-1h4v1h2v1H5z"/>
+    </symbol>
+    <symbol id="gear" viewBox="0 0 18 18">
+      <path fill="#49352d" fill-rule="evenodd" d="M7 1h4v2h2V2h2v1h1v2h-1v2h2v4h-2v2h1v2h-1v1h-2v-1h-2v2H7v-2H5v1H3v-1H2v-2h1v-2H1V7h2V5H2V3h1V2h2v1h2zM7 6v1H6v4h1v1h4v-1h1V7h-1V6z"/>
+      <path fill="#907357" d="M8 2h2v2h3v1H6V4h2zM4 6h1v5H4zM13 6h1v5h-1zM6 13h6v1H6z"/>
+    </symbol>
+    <symbol id="letter" viewBox="0 0 18 18">
+      <path fill="#683d2c" d="M1 4h16v11H1z"/>
+      <path fill="#ffa542" d="M2 5h14v9H2z"/>
+      <path fill="#fff2b7" d="M2 5h14v1h-2v1h-2v1h-2v1H8V8H6V7H4V6H2z"/>
+      <path fill="#b65b2d" d="M2 6h2v1H2zm2 1h2v1H4zm2 1h2v1H6zm8-2h2v1h-2zm-2 1h2v1h-2zm-2 1h2v1h-2z"/>
+      <path fill="#d13427" d="M7 9h4v3H7z"/>
+    </symbol>
+    <symbol id="center" viewBox="0 0 18 18">
+      <path fill="currentColor" d="M1 1h6v2H3v4H1zm10 0h6v6h-2V3h-4zM1 11h2v4h4v2H1zm14 0h2v6h-6v-2h4zM7 7h4v4H7z"/>
+    </symbol>
+  </svg>
+
   <header class="toolbar" role="toolbar" aria-label="Game controls">
-    <span id="world-age" class="chip">world age: —</span>
-    <span class="toolbar-sep" aria-hidden="true"></span>
-    <button id="refresh-btn" class="btn btn-small" title="Re-fetch updates"><span class="glyph">↻</span> refresh</button>
-    <button id="changelog-btn" class="btn btn-small btn-primary" title="List of updates">✦ what's new <span id="changelog-badge" class="badge" hidden>0</span></button>
-    <button id="plant-btn" class="btn btn-small btn-gold" aria-pressed="false" title="Plant mode — click the meadow to plant a flower (Esc to exit)">✿ plant</button>
-    <button id="debug-btn" class="btn btn-small btn-ghost" aria-pressed="false" title="Open the debug panel (backtick)">⚙ debug</button>
+    <div class="hud date-hud">
+      <svg class="sun-icon"><use href="#sun"/></svg><svg class="moon-icon"><use href="#moon"/></svg>
+      <div><strong id="world-age">Day 1</strong><span id="period">Morning</span></div>
+    </div>
+    <div class="tools">
+      <button id="changelog-btn" aria-label="Journal" class="hud" title="What's new"><svg><use href="#book"/></svg><span>Journal</span><span id="changelog-badge" class="badge" hidden>0</span></button>
+      <button id="plant-btn" aria-label="Plant" class="hud" aria-pressed="false" title="Plant a flower in the grass (Esc to exit)"><svg><use href="#sprout"/></svg><span>Plant</span></button>
+      <button id="debug-btn" class="hud square" aria-pressed="false" aria-label="World settings and debug tools" title="World settings (backtick)"><svg><use href="#gear"/></svg></button>
+    </div>
   </header>
+  <div class="camera-controls hud" role="group" aria-label="Camera">
+    <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+    <button id="reset-view" title="Reset view · Drag to orbit" aria-label="Reset view"><svg><use href="#center"/></svg></button>
+    <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+  </div>
+  <div class="plant-hint hud">Tap the grass to plant</div>
 
   <aside id="changelog" class="changelog" hidden aria-label="Changelog">
     <div class="changelog-head">
-      <h2>What's new</h2>
+      <h2>Journal</h2>
+      <button id="refresh-btn" class="btn btn-small" title="Refresh updates">Refresh</button>
       <button id="changelog-close" class="btn-icon" aria-label="Close">×</button>
     </div>
     <ul id="changelog-list" class="changelog-list"></ul>
@@ -33,14 +85,9 @@
     <button id="feature-card-close" class="btn-icon" aria-label="Close">×</button>
   </div>
 
-  <div id="toast" class="toast" hidden role="status" aria-live="polite">
-    <div class="toast-icon" aria-hidden="true">✦</div>
-    <div class="toast-body">
-      <p class="toast-title">hey, here is an update!</p>
-      <p class="toast-sub">just reload :-)</p>
-      <button id="toast-tour" class="btn btn-primary">see what's new</button>
-    </div>
-    <button id="toast-dismiss" class="btn-icon" aria-label="Dismiss">×</button>
+  <div id="toast" class="toast hud" hidden role="status" aria-live="polite">
+    <button id="toast-tour"><svg><use href="#letter"/></svg><span id="toast-label">Tour the latest update</span></button>
+    <button id="toast-dismiss" aria-label="Dismiss">×</button>
   </div>
 
   <div id="tour-overlay" class="tour-overlay" hidden>
@@ -59,7 +106,7 @@
 
   <div id="debug-panel" class="debug-panel" hidden>
     <div class="debug-head">
-      <h2>Debug</h2>
+      <h2>World settings</h2>
       <button id="debug-close" class="btn-icon" aria-label="Close">×</button>
     </div>
     <div class="debug-section">

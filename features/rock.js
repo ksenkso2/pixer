@@ -1,15 +1,12 @@
-import { SPRITES, spriteSize, drawSprite } from '../sprites.js';
-import { speckles, shadow } from './shared.js';
+import { box } from './shared.js';
 
-export const size = { w: 24, h: 12 };
+export function stone(parent, x, z, size, color = 0xa39a8b) {
+  box(parent, color, x, 0.19 * size, z, size, size * 0.41, size * 0.74, 'brick');
+  box(parent, color, x - 0.04 * size, 0.42 * size, z, size * 0.72, size * 0.22, size * 0.64, 'brick');
+}
 
-export function draw(ctx, feature, t) {
-  const sprite = SPRITES.rock;
-  if (!sprite) return;
-  const { w, h } = spriteSize(sprite);
-  shadow(ctx, feature.x, feature.y + h * 2, w * 2, t);
-  drawSprite(ctx, sprite, feature.x, feature.y, 2);
-  // speckles — darker and lighter spots in the rock
-  speckles(ctx, feature.x + 2, feature.y + 2, 10, w * 2 - 4, h * 2 - 4, 4, 3, '#a8a8a8', '#6e6e6e');
-  return { w: w * 2, h: h * 2 };
+export function build(root) {
+  stone(root, 0, 0, 0.85);
+  stone(root, 0.43, 0.16, 0.42, 0x847b7b);
+  root.rotationY = -0.38;
 }

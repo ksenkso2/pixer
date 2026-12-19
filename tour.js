@@ -2,8 +2,6 @@
 // The spotlight tracks the feature's actual position every frame, so moving
 // features (bird, cloud, NPC) are followed as they move.
 
-import { featureBounds } from './features/index.js';
-import { CANVAS_W, WORLD_H, CONTENT_OFFSET_X } from './constants.js';
 
 const overlay = () => document.getElementById('tour-overlay');
 const spotlight = () => document.getElementById('tour-spotlight');
@@ -16,33 +14,20 @@ const prevBtn = () => document.getElementById('tour-prev');
 const nextBtn = () => document.getElementById('tour-next');
 const skipBtn = () => document.getElementById('tour-skip');
 
-export function startTour({ canvas, features, getTime, onDone }) {
+export function startTour({ view, features, onDone }) {
   let index = 0;
   const total = features.length;
   let rafId = null;
 
-  function rect() {
-    // The canvas is sized with an integer scale, so its bounding rect is the content rect.
-    const r = canvas.getBoundingClientRect();
-    return { left: r.left, top: r.top, width: r.width, height: r.height };
-  }
-
-  function featureScreenRect(feature) {
-    const t = getTime();
-    const r = rect();
-    const scaleX = r.width / CANVAS_W;
-    const scaleY = r.height / WORLD_H;
-    const bounds = featureBounds(feature, t);
-    return {
-      left: r.left + (bounds.x + CONTENT_OFFSET_X) * scaleX,
-      top: r.top + bounds.y * scaleY,
-      width: bounds.w * scaleX,
-      height: bounds.h * scaleY,
-    };
+  function layout() {
+    view.controls.sidePanel = innerHeight <= 640 && innerWidth > innerHeight
+      ? card().offsetWidth + 26 : 0;
+    view.follow(features[index]);
   }
 
   function updateCard() {
     const feature = features[index];
+    layout();
     labelEl().textContent = feature.label || feature.type;
     noteEl().textContent = feature.note || '';
     currentEl().textContent = String(index + 1);
@@ -53,8 +38,9 @@ export function startTour({ canvas, features, getTime, onDone }) {
 
   function render() {
     const feature = features[index];
-    const fr = featureScreenRect(feature);
-    const r = rect();
+    const fr = view.rect(feature);
+    if (!fr) return;
+    const r = view.game.canvas.getBoundingClientRect();
     const pad = 6;
 
     // Clamp the spotlight to the canvas bounds — a moving feature may be
@@ -76,14 +62,23 @@ export function startTour({ canvas, features, getTime, onDone }) {
 
     // Position the card near the feature, clamped to the viewport.
     const cardEl = card();
-    const cardW = 280;
+    const cardW = cardEl.offsetWidth;
     const cardH = cardEl.offsetHeight || 170;
     let cardLeft = spLeft + spWidth / 2 - cardW / 2;
     let cardTop = spTop + spHeight + 14;
-    if (cardTop + cardH > window.innerHeight - 12) {
-      cardTop = spTop - cardH - 14;
+    if (view.controls.sidePanel) {
+      cardLeft = r.right - cardW - 14;
+      cardTop = (r.height - cardH) / 2;
+    } else if (cardTop + cardH > r.bottom - 12) {
+      const right = spLeft + spWidth + 18;
+      if (right + cardW < r.right - 12) {
+        cardLeft = right;
+        cardTop = spTop + (spHeight - cardH) / 2;
+      } else {
+        cardTop = spTop - cardH - 14;
+      }
     }
-    if (cardTop < 12) cardTop = 12;
+    cardTop = Math.max(12, Math.min(cardTop, r.bottom - cardH - 12));
     cardLeft = Math.max(12, Math.min(cardLeft, window.innerWidth - cardW - 12));
     cardEl.style.left = `${cardLeft}px`;
     cardEl.style.top = `${cardTop}px`;
@@ -95,9 +90,11 @@ export function startTour({ canvas, features, getTime, onDone }) {
   }
 
   function close() {
+    view.controls.sidePanel = 0;
+    view.follow(null);
     overlay().hidden = true;
     document.removeEventListener('keydown', onKey);
-    window.removeEventListener('resize', render);
+    window.removeEventListener('resize', layout);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
   }
@@ -135,6 +132,6 @@ export function startTour({ canvas, features, getTime, onDone }) {
   prevBtn().onclick = prev;
   skipBtn().onclick = skip;
   document.addEventListener('keydown', onKey);
-  window.addEventListener('resize', render);
+  window.addEventListener('resize', layout);
   rafId = requestAnimationFrame(loop);
 }

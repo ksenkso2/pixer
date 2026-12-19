@@ -1,6 +1,5 @@
 // The feature registry — the single source of truth for the feature-type list.
-// Every feature type exports { size, draw, bounds? }; the registry dispatches
-// on it. No other file may contain a feature-type list.
+// Each builder adds geometry once and may return an animation function of time.
 
 import * as house from './house.js';
 import * as tree from './tree.js';
@@ -27,7 +26,7 @@ import * as snail from './snail.js';
 import * as fence from './fence.js';
 import * as bench from './bench.js';
 import * as lantern from './lantern.js';
-import { depthScale } from './shared.js';
+import { mapPoint } from '../constants.js';
 
 const FEATURES = {
   house,
@@ -61,44 +60,41 @@ export function featureTypes() {
   return Object.keys(FEATURES);
 }
 
-export function drawFeature(ctx, feature, t) {
+export function createModel(world, feature) {
+  if (!Object.hasOwn(FEATURES, feature.type)) return null;
   const entry = FEATURES[feature.type];
-  if (!entry) {
-    console.warn('unknown feature type:', feature.type);
-    return;
+  const { x, z } = mapPoint(feature.x, feature.y);
+  const start = world.meshes.length;
+  const firstLight = world.lights.length;
+  const root = world.addContainer(x, 0, z);
+  root.data = feature;
+  const animate = entry.build(root, feature);
+  const parts = world.meshes.slice(start).filter(m => m.geometry && m.name !== 'transient');
+  // Exclude the transient smoke plume and wake from the camera target.
+  function bounds() {
+    const result = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
+    const b = {};
+    for (const part of parts) {
+      part.getBounds(b, false);
+      result.minX = Math.min(result.minX, b.minX);
+      result.minY = Math.min(result.minY, b.minY);
+      result.minZ = Math.min(result.minZ, b.minZ);
+      result.maxX = Math.max(result.maxX, b.maxX);
+      result.maxY = Math.max(result.maxY, b.maxY);
+      result.maxZ = Math.max(result.maxZ, b.maxZ);
+    }
+    return result;
   }
-  return entry.draw(ctx, feature, t);
-}
-
-// Sky-borne features (birds, clouds) have no depth — never scaled, never in the
-// ground rerank.
-const SKY_BORNE = new Set(['bird', 'cloud']);
-
-export function isSkyBorne(feature) {
-  return SKY_BORNE.has(feature.type);
-}
-
-// Unscaled bounds — the raw draw/bounds rect before any depth scaling. This is
-// the one owner of the anchor math; featureBounds scales it.
-export function unscaledBounds(feature, t) {
-  const entry = FEATURES[feature.type];
-  if (!entry) {
-    console.warn('unknown feature type:', feature.type);
-    return { x: feature.x, y: feature.y, w: 24, h: 24 };
+  // Follow the body, not the changing span of wings or a swinging limb.
+  function cameraBounds() {
+    if (!root.tracking) return bounds();
+    const { pivot, radius, height, lift } = root.tracking;
+    const { x, y, z } = pivot.getWorldPosition();
+    return {
+      minX: x - radius, maxX: x + radius,
+      minY: y + lift - height, maxY: y + lift + height,
+      minZ: z - radius, maxZ: z + radius,
+    };
   }
-  if (typeof entry.bounds === 'function') return entry.bounds(feature, t);
-  const { w, h } = entry.size;
-  return { x: feature.x, y: feature.y, w, h };
-}
-
-// Feet-anchored depth scaling — the one owner of the depth rule.
-export function featureBounds(feature, t) {
-  const b = unscaledBounds(feature, t);
-  if (SKY_BORNE.has(feature.type)) return b;
-  const feetX = b.x + b.w / 2;
-  const feetY = b.y + b.h;
-  const scale = depthScale(feetY);
-  const w = b.w * scale;
-  const h = b.h * scale;
-  return { x: feetX - w / 2, y: feetY - h, w, h };
+  return { root, animate, parts, bounds, cameraBounds, lights: world.lights.slice(firstLight), x: feature.x, y: feature.y };
 }

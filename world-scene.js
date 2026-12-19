@@ -1,30 +1,11 @@
-// world-scene.js — the Phaser scene that renders the Pixer world.
-//
-// This is the only file that talks to Phaser. Owns the sky/sun Graphics, the
-// grass Graphics, the night-tint Graphics, the features layers, the two baked
-// Image textures (hills/meadow and path), and the pointer handling (plant /
-// inspect). The drawing itself lives in world.js and the feature files,
-// exactly as the canvas world used it.
-//
-// Features: sky-borne (bird, cloud) share one graphics object — depth 5,
-// never scaled. Ground features each get their own Graphics object whose
-// Phaser transform applies the feet-anchored depth scale (origin = feet,
-// scale = depthScale(feetY)) so art, spots and bounds all track exactly.
-
 import Phaser from './node_modules/phaser/dist/phaser.esm.js';
 import { time } from './time.js';
 import { worldState } from './world-state.js';
-import { makeGraphicsCtx } from './graphics-ctx.js';
-import { CONTENT_OFFSET_X, DEVICE_SCALE } from './constants.js';
-import {
-  bakeStaticBase,
-  bakeStaticPath,
-  drawSkyLayer,
-  drawGrassLayer,
-  drawFeatures,
-  drawWorldNight,
-  drawPerspectiveGrid,
-} from './world.js';
+import { createModel } from './features/index.js';
+import { buildWorld, buildGrid } from './world.js';
+import { groundCover, trails, paintLand } from './landscape.js';
+import { mapPoint } from './constants.js';
+import { ViewControls, groundPoint, positionCamera, screenRect } from './camera.js';
 
 export class WorldScene extends Phaser.Scene {
   constructor() {
@@ -32,91 +13,108 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create() {
-    // Bake the two static layers once — reused on any scene restart.
-    if (!this.textures.exists('world-base')) {
-      this.textures.addCanvas('world-base', bakeStaticBase());
+    if (this.renderer.type !== Phaser.WEBGL) {
+      document.getElementById('game-container').textContent = 'Pixer needs WebGL. Enable hardware acceleration and reload the page.';
+      return;
     }
-    if (!this.textures.exists('world-path')) {
-      this.textures.addCanvas('world-path', bakeStaticPath());
-    }
-
-    this.sky = this.add.graphics().setDepth(0);
-    this.baseImage = this.add.image(0, 0, 'world-base').setOrigin(0).setDepth(1);
-    this.grass = this.add.graphics().setDepth(2);
-    this.pathImage = this.add.image(0, 0, 'world-path').setOrigin(0).setDepth(3);
-    this.night = this.add.graphics().setDepth(4);
-    // Debug perspective grid — above the ground, below the features.
-    this.grid = this.add.graphics().setDepth(9);
-    // Sky-borne features — shared object, drawn behind the ground layer.
-    this.skyFeatures = this.add.graphics().setDepth(5).setPosition(CONTENT_OFFSET_X * DEVICE_SCALE, 0);
-    // Ground features — pool of per-feature Graphics objects (keyed by the
-    // feature's index in worldState.features, reconciled every frame).
-    this.groundLayers = new Map();
-
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) => {
-      if (worldState.onPointerDown) worldState.onPointerDown(pointer.x / DEVICE_SCALE - CONTENT_OFFSET_X, pointer.y / DEVICE_SCALE);
+    this.world = this.add.world3D(0, 0, 640, 360).setOrigin(0);
+    this.environment = buildWorld(this, this.world);
+    this.models = new Map();
+    this.controls = new ViewControls(this.game.canvas, () => {
+      worldState.onSelect?.(null, null);
+      this.positionCamera();
+    }, (x, y) => this.select(x, y));
+    this.layout(this.scale.gameSize);
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      this.controls.dispose();
+      worldState.view = null;
     });
+    worldState.view = this;
   }
 
-  // The factory world.js's drawFeatures calls before each feature is drawn.
-  // For sky-borne features: the shared object (never scaled). For ground
-  // features: a per-feature Graphics with the feet-anchored transform.
-  prepare(feature, index, bounds, feet, scale) {
-    if (feet === null) {
-      return makeGraphicsCtx(this.skyFeatures, { scale: DEVICE_SCALE });
+  layout({ width, height }) {
+    if (!width || !height) return;
+    const pixel = Math.max(1, width / 720, height / 490);
+    this.world.resize(Math.round(width / pixel), Math.round(height / pixel)).setDisplaySize(width, height);
+    this.positionCamera();
+  }
+
+  positionCamera() {
+    if (!this.controls) return;
+    const model = this.models.get(this.focus);
+    positionCamera(this.world, this.controls, model?.cameraBounds());
+  }
+
+  follow(feature) {
+    this.focus = feature;
+    this.positionCamera();
+  }
+
+  rect(feature) {
+    const model = this.models.get(feature);
+    if (!model) return null;
+    return screenRect(model.bounds(), this.world, this.game.canvas.getBoundingClientRect());
+  }
+
+  select(x, y) {
+    const rect = this.game.canvas.getBoundingClientRect();
+    const ray = this.world.camera.getRay(
+      (x - rect.left) / rect.width * this.world.width,
+      (y - rect.top) / rect.height * this.world.height,
+    );
+    const hit = this.world.raycast(ray, Infinity, this.targets);
+    let mesh = hit?.mesh;
+    while (mesh?.parent) mesh = mesh.parent;
+    worldState.onSelect?.(mesh?.data, hit ? null : groundPoint(ray, this.links));
+  }
+
+  reconcile(features) {
+    let changed = false;
+    for (const [f, model] of this.models) {
+      if (features.includes(f) && model.x === f.x && model.y === f.y) continue;
+      for (const light of model.lights) this.world.removeLight(light);
+      model.root.destroy();
+      this.models.delete(f);
+      changed = true;
     }
-    const { feetX, feetY, depthOffset = 0 } = feet;
-    let graphics = this.groundLayers.get(index);
-    if (!graphics) {
-      graphics = this.add.graphics();
-      this.groundLayers.set(index, graphics);
+    for (const feature of features) {
+      if (this.models.has(feature)) continue;
+      const model = createModel(this.world, feature);
+      if (!model) continue;
+      this.models.set(feature, model);
+      changed = true;
     }
-    // Feet-anchored scale: drawing content coords (0-480), origin implicitly
-    // at (feetX, feetY) via setPosition. Renders the feature at scale s with
-    // its feet point fixed at (feetX + CONTENT_OFFSET_X, feetY).
-    // Snap scale and position to integer device pixels so edges stay crisp
-    // (fractional transforms blend fillRect edges in WebGL).
-    const qScale = Math.round(scale * 20) / 20;
-    graphics
-      .clear()
-      .setScale(qScale)
-      .setPosition(
-        Math.round(DEVICE_SCALE * (CONTENT_OFFSET_X + feetX - feetX * qScale)),
-        Math.round(DEVICE_SCALE * (feetY - feetY * qScale)),
-      )
-      // nearer features (larger feet Y) render on top.
-      .setDepth(10 + Math.round(feetY) + depthOffset);
-    return makeGraphicsCtx(graphics, { scale: DEVICE_SCALE });
+    if (changed || !this.targets) {
+      this.targets = [...this.models.values()].flatMap(m => m.parts);
+      const ponds = features.filter(f => f.type === 'pond').map(f => mapPoint(f.x, f.y));
+      this.ponds = ponds;
+      this.links = trails(features);
+      const key = JSON.stringify([ponds, this.links]);
+      if (key !== this.landKey) {
+        const texture = this.textures.get('meadow');
+        paintLand(texture.context, this.links);
+        texture.refresh();
+        this.cover?.destroy();
+        this.cover = groundCover(this.world, ponds, this.links);
+        this.landKey = key;
+      }
+    }
   }
 
   update() {
+    if (!this.world) return;
     const t = time.getTime(performance.now());
-
-    this.sky.clear();
-    drawSkyLayer(makeGraphicsCtx(this.sky, { scale: DEVICE_SCALE }), t);
-
-    this.grass.clear();
-    drawGrassLayer(makeGraphicsCtx(this.grass, { scale: DEVICE_SCALE }), t);
-
-    this.night.clear();
-    drawWorldNight(makeGraphicsCtx(this.night, { scale: DEVICE_SCALE }), t);
-
-    this.grid.clear();
-    if (worldState.perspectiveGrid) {
-      drawPerspectiveGrid(makeGraphicsCtx(this.grid, { scale: DEVICE_SCALE }));
+    this.reconcile(worldState.features);
+    if (worldState.perspectiveGrid && !this.grid) this.grid = buildGrid(this.world);
+    if (!worldState.perspectiveGrid && this.grid) {
+      this.grid.destroy();
+      this.grid = null;
     }
-
-    this.skyFeatures.clear();
-
-    const features = worldState.features;
-    drawFeatures((feature, index, bounds, feet, scale) => this.prepare(feature, index, bounds, feet, scale), features, t);
-
-    // Dispose ground layers for features that no longer exist.
-    for (const [index, graphics] of [...this.groundLayers]) {
-      if (index >= features.length) {
-        graphics.destroy();
-        this.groundLayers.delete(index);
-      }
-    }
+    const day = this.environment(t);
+    for (const model of this.models.values()) model.animate?.(t, day, this.ponds);
+    if (this.focus) this.positionCamera();
+    worldState.onFrame?.(t);
   }
 }

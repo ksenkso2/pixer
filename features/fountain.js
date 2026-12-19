@@ -1,48 +1,33 @@
-import { speckles, shadow } from './shared.js';
+import { TAU } from '../constants.js';
+import { box } from './shared.js';
+import { masonry } from './well.js';
 
-export const size = { w: 44, h: 26 };
+const gravity = 9.81;
+const launch = 2.32;
+export const flight = (launch + Math.sqrt(launch ** 2 + 2 * gravity * 1.12)) / gravity;
+export const jet = age => ({ radius: 0.32 + age * 0.93, y: 1.59 + launch * age - gravity * age * age / 2 });
 
-export function draw(ctx, feature, t) {
-  const { x, y } = feature;
-  shadow(ctx, x, y + 26, 44, t);
-  // basin — stepped rim
-  ctx.fillStyle = '#c8c0b4';
-  ctx.fillRect(x, y + 10, 44, 2);
-  ctx.fillStyle = '#b8b0a4';
-  ctx.fillRect(x + 1, y + 12, 42, 6);
-  // basin edge — darker border
-  ctx.fillStyle = '#8a8278';
-  ctx.fillRect(x, y + 18, 44, 2);
-  // basin speckles — stone texture
-  speckles(ctx, x + 2, y + 12, 10, 40, 6, 5, 3, '#d0c8bc', '#a09888');
-  // spout — stepped
-  ctx.fillStyle = '#b8b0a4';
-  ctx.fillRect(x + 20, y + 2, 4, 8);
-  ctx.fillStyle = '#c8c0b4';
-  ctx.fillRect(x + 19, y, 6, 2);
-  // spout speckles
-  ctx.fillStyle = '#a09888';
-  ctx.fillRect(x + 21, y + 4, 2, 1);
-  ctx.fillRect(x + 22, y + 7, 2, 1);
-  // water — particles fall from the spout and spread out
-  ctx.fillStyle = '#6ec1e4';
-  for (let i = 0; i < 8; i++) {
-    const phase = (t * 3 + i * 0.7) % 1;
-    const spread = (i - 3.5) * 4;
-    const fallX = x + 22 + spread * phase;
-    const fallY = y - 6 + phase * phase * 18;
-    if (phase < 0.85) {
-      ctx.fillRect(Math.round(fallX), Math.round(fallY), 2, 2);
+export function build(root) {
+  masonry(root, 0.2, 1.31, 16, 0.41, 0.23);
+  masonry(root, 0.48, 1.32, 16, 0.16, 0.32, 0.5);
+  root.add(root.world.addCylinder(0, 0.41, 0, 1.27, 0.12, null, null, 16).setTint(0x3cbcc9).setReflection(0.22));
+  for (const [y, r, h] of [[0.59,0.54,0.27],[1,0.28,0.84],[1.37,0.49,0.17],[1.5,0.59,0.13],[1.68,0.18,0.25]]) {
+    root.add(root.world.addCylinder(0, y, 0, r, h, null, null, 8).setTint(0xc9beab));
+  }
+  const drops = [];
+  for (let i = 0; i < 7; i++) {
+    const a = TAU * i / 7;
+    for (let j = 0; j < 16; j++) {
+      const bead = box(root, j % 4 ? 0x66d7ee : 0xd7ffff, 0, 0, 0, 0.08, 0.092, 0.08).setCastShadow(false);
+      drops.push({ bead, phase: (j + i * 0.38) / 16, dx: Math.sin(a), dz: Math.cos(a) });
     }
   }
-  // water in basin — stepped with color variation
-  ctx.fillStyle = '#6ec1e4';
-  ctx.fillRect(x + 2, y + 11, 40, 3);
-  ctx.fillStyle = '#4aa8d8';
-  ctx.fillRect(x + 4, y + 14, 36, 2);
-  // water ripple — animated shimmer
-  const shimmer = Math.round(Math.sin(t * 4) * 2);
-  ctx.fillStyle = '#a8dff0';
-  ctx.fillRect(x + 8 + shimmer, y + 11, 6, 1);
-  ctx.fillRect(x + 26 - shimmer, y + 12, 5, 1);
+  return t => {
+    for (const { bead, phase, dx, dz } of drops) {
+      const age = ((t / flight + phase) % 1 + 1) % 1 * flight;
+      const p = jet(age);
+      bead.setPosition(p.radius * dx, p.y, p.radius * dz);
+      bead.scaleY = 0.87 + Math.abs(launch - gravity * age) * 0.21;
+    }
+  };
 }

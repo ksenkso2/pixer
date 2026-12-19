@@ -1,39 +1,19 @@
-import { snailPosition, shadow } from './shared.js';
+import { box, joint, signs } from './shared.js';
 
-export const size = { w: 12, h: 7 };
-
-export function draw(ctx, feature, t) {
-  const { x: sx, y, facing } = snailPosition(feature, t);
-  const lean = Math.round(Math.sin(t * Math.PI)); // ±1px body/shell lean, ~0.5 Hz
-  const bx = sx + lean;
-  shadow(ctx, bx, y + 7, 10, t);
-  // body — small slug, 9x3
-  ctx.fillStyle = '#c9a06a';
-  ctx.fillRect(bx, y + 4, 9, 3);
-  ctx.fillStyle = '#b88a5a';
-  ctx.fillRect(bx + 2, y + 6, 5, 1);
-  // shell — small dome with a spiral
-  ctx.fillStyle = '#c96f4a';
-  ctx.fillRect(bx + 2, y, 4, 1);
-  ctx.fillRect(bx + 1, y + 1, 6, 3);
-  ctx.fillStyle = '#8a4a3a';
-  ctx.fillRect(bx + 3, y, 1, 4);
-  ctx.fillRect(bx + 2, y + 2, 2, 1);
-  // shell highlight
-  ctx.fillStyle = '#e8956a';
-  ctx.fillRect(bx + 2, y, 2, 1);
-  // eye stalks — on the side the snail is facing
-  ctx.fillStyle = '#c9a06a';
-  const stalkX = bx + (facing > 0 ? 8 : 0);
-  ctx.fillRect(stalkX, y + 1, 1, 3);
-  ctx.fillRect(stalkX, y, 1, 2);
-  // eye
-  ctx.fillStyle = '#2b2118';
-  ctx.fillRect(stalkX, y, 1, 1);
-}
-
-export function bounds(feature, t) {
-  const pos = snailPosition(feature, t);
-  // the ±1px lean widens the drawn extent by 1px on each side
-  return { x: pos.x - 1, y: pos.y, w: 12, h: 7 };
+export function build(root) {
+  const snail = joint(root);
+  box(snail, 0xe3aa64, 0, 0.067, 0, 0.22, 0.13, 0.59);
+  box(snail, 0xe0aa6d, 0, 0.17, 0.221, 0.19, 0.17, 0.15);
+  box(snail, 0x9b4726, 0, 0.24, -0.07, 0.285, 0.29, 0.34);
+  for (const s of signs) {
+    box(snail, 0xe3893b, s * 0.139, 0.24, -0.07, 0.043, 0.211, 0.22);
+    box(snail, 0x7d3828, s * 0.162, 0.24, -0.07, 0.025, 0.085, 0.09);
+    box(snail, 0x7e552e, s * 0.062, 0.29, 0.248, 0.027, 0.134, 0.028);
+    box(snail, 0x361f21, s * 0.062, 0.36, 0.248, 0.045, 0.048, 0.045);
+  }
+  return t => {
+    const a = t * 0.037;
+    snail.setPosition(0.52 * Math.sin(a), 0, 0.26 * Math.cos(a));
+    snail.rotationY = Math.atan2(0.52 * Math.cos(a), -0.26 * Math.sin(a));
+  };
 }

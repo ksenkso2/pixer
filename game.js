@@ -7,9 +7,8 @@
 
 import Phaser from './node_modules/phaser/dist/phaser.esm.js';
 import { WorldScene } from './world-scene.js';
-import { featureBounds } from './features/index.js';
 import { startTour } from './tour.js';
-import { time } from './time.js';
+import { daylight } from './world.js';
 import { initDebugPanel } from './debug.js';
 import { createDebugApi } from './debug-api.js';
 import {
@@ -19,7 +18,7 @@ import {
   allFeatures,
   unseenUpdates,
 } from './updates.js';
-import { WORLD_W, WORLD_H, CANVAS_W, CONTENT_OFFSET_X, DEVICE_W, DEVICE_H } from './constants.js';
+
 import { worldState } from './world-state.js';
 
 const worldAgeEl = document.getElementById('world-age');
@@ -41,11 +40,10 @@ const plantBtn = document.getElementById('plant-btn');
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
-  width: DEVICE_W,
-  height: DEVICE_H,
+  scale: { mode: Phaser.Scale.RESIZE },
   parent: 'game-container',
   pixelArt: true,
-  backgroundColor: '#000000',
+  backgroundColor: '#80c6ee',
   banner: false,
   scene: [WorldScene],
 });
@@ -77,7 +75,7 @@ async function load() {
 
 function renderWorldAge() {
   const days = worldAgeDays(updates);
-  worldAgeEl.textContent = `world age: ${days} day${days === 1 ? '' : 's'}`;
+  worldAgeEl.textContent = `Day ${days + 1}`;
 }
 
 function checkToast() {
@@ -89,7 +87,6 @@ function checkToast() {
     return;
   }
   const latest = unseen[unseen.length - 1];
-  toastTour.textContent = unseen.length > 1 ? `see what's new (${unseen.length})` : "see what's new";
   toast.hidden = false;
   toast.dataset.updateId = latest.id;
 }
@@ -138,15 +135,17 @@ function escapeHtml(s) {
 }
 
 function tourUpdate(update) {
-  if (tourActive) return;
-  const features = (update.features || []).map((f) => ({ ...f, updateId: update.id }));
+  if (tourActive || !worldState.view) return;
+  const features = worldState.features.filter(f => f.updateId === update.id);
   if (!features.length) return;
   tourActive = true;
+  changelog.hidden = true;
+  hideFeatureCard();
+  setPlantMode(false);
   hideToast();
   startTour({
-    canvas: worldCanvas(),
+    view: worldState.view,
     features,
-    getTime: () => time.getTime(performance.now()),
     onDone: () => {
       tourActive = false;
       markSeen(update.id);
@@ -160,56 +159,36 @@ function tourUpdate(update) {
 
 const FLOWER_COLORS = ['#ff7eb6', '#ffd76a', '#a8dff0', '#c96f4a', '#ff9eb6', '#9ed07a'];
 
-function canvasRect() {
-  return worldCanvas().getBoundingClientRect();
-}
+let selected = null;
 
-function featureAt(wx, wy, t) {
-  // iterate in reverse so the front-most feature wins
-  for (let i = worldState.features.length - 1; i >= 0; i--) {
-    const f = worldState.features[i];
-    const b = featureBounds(f, t);
-    if (wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h) {
-      return f;
-    }
+function placeCard() {
+  const b = worldState.view?.rect(selected);
+  if (!b || b.left + b.width < 0 || b.left > innerWidth || b.top > innerHeight || b.top + b.height < 0) {
+    hideFeatureCard();
+    return;
   }
-  return null;
+  const w = featureCard.offsetWidth, h = featureCard.offsetHeight;
+  const x = b.left + b.width + w + 20 < innerWidth ? b.left + b.width + 12 : b.left - w - 12;
+  const nearTop = b.top - h - 10;
+  const y = x < 8 ? (nearTop > 8 ? nearTop : b.top + b.height + 10) : b.top + (b.height - h) / 2;
+  featureCard.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  featureCard.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
 }
 
-function showFeatureCard(feature, t) {
+function showFeatureCard(feature) {
+  selected = feature;
   featureCardLabel.textContent = feature.label || feature.type;
   featureCardNote.textContent = feature.note || '';
-  const rect = canvasRect();
-  const scaleX = rect.width / CANVAS_W;
-  const scaleY = rect.height / WORLD_H;
-  const b = featureBounds(feature, t);
-  const fx = rect.left + (b.x + CONTENT_OFFSET_X + b.w / 2) * scaleX;
-  const fy = rect.top + (b.y + b.h / 2) * scaleY;
   featureCard.hidden = false;
-  const cardW = featureCard.offsetWidth;
-  const cardH = featureCard.offsetHeight;
-  const margin = 12;
-  // prefer the side of the feature with room; never cover the feature itself
-  const roomRight = window.innerWidth - fx;
-  let left = fx + b.w * scaleX / 2 + margin;
-  if (left + cardW > window.innerWidth - 8 && roomRight < cardW + margin * 2) {
-    left = fx - b.w * scaleX / 2 - cardW - margin;
-  }
-  left = Math.max(8, Math.min(left, window.innerWidth - cardW - 8));
-  let top = fy - cardH / 2;
-  top = Math.max(8, Math.min(top, window.innerHeight - cardH - 8));
-  featureCard.style.left = `${left}px`;
-  featureCard.style.top = `${top}px`;
+  placeCard();
 }
 
 function hideFeatureCard() {
+  selected = null;
   featureCard.hidden = true;
 }
 
-function spawnFlower(wx, wy) {
-  // clamp the flower to the ground area
-  const y = Math.max(185, Math.min(wy, WORLD_H - 14));
-  const x = Math.max(0, Math.min(wx, WORLD_W - 10));
+function spawnFlower(x, y) {
   const flower = {
     type: 'flower',
     x: Math.round(x),
@@ -221,6 +200,7 @@ function spawnFlower(wx, wy) {
   };
   spawnedFlowers.push(flower);
   worldState.features.push(flower);
+  debugPanel.refresh();
 }
 
 let plantMode = false;
@@ -243,20 +223,32 @@ document.addEventListener('keydown', (e) => {
   setPlantMode(false);
 });
 
-// The Phaser scene reports pointer-downs in world coordinates here.
-worldState.onPointerDown = (x, y) => {
-  const t = time.getTime(performance.now());
+worldState.onSelect = (feature, ground) => {
+  if (tourActive) return;
   if (plantMode) {
-    spawnFlower(x, y);
+    if (ground) spawnFlower(ground.x, ground.y);
     return;
   }
-  const feature = featureAt(x, y, t);
-  if (feature) {
-    showFeatureCard(feature, t);
-  } else {
-    hideFeatureCard();
+  if (feature) showFeatureCard(feature);
+  else hideFeatureCard();
+};
+
+const period = document.getElementById('period');
+worldState.onFrame = (t) => {
+  if (selected) placeCard();
+  const { elevation, phase } = daylight(t);
+  const name = elevation < -0.1 ? 'Night' : elevation < 0.28
+    ? (Math.cos(phase) > 0 ? 'Dawn' : 'Dusk')
+    : (Math.cos(phase) > 0 ? 'Morning' : 'Afternoon');
+  if (period.textContent !== name) {
+    period.textContent = name;
+    document.body.classList.toggle('night', name === 'Night');
   }
 };
+
+document.getElementById('zoom-in').onclick = () => worldState.view?.controls.magnify(1.2);
+document.getElementById('zoom-out').onclick = () => worldState.view?.controls.magnify(1/1.2);
+document.getElementById('reset-view').onclick = () => worldState.view?.controls.reset();
 
 featureCardClose.addEventListener('click', () => {
   hideFeatureCard();
@@ -273,6 +265,7 @@ document.addEventListener('click', (e) => {
 
 refreshBtn.addEventListener('click', async () => {
   await load();
+  debugPanel.refresh();
 });
 
 changelogBtn.addEventListener('click', () => {
@@ -303,16 +296,14 @@ const debugApi = createDebugApi({
   getFeatures: () => worldState.features,
   setFeatures: (newFeatures) => { worldState.features = newFeatures; },
   getSpawnedFlowers: () => spawnedFlowers,
-  setSpawnedFlowers: (newFlowers) => {
-    spawnedFlowers.length = 0;
-    spawnedFlowers.push(...newFlowers);
-  },
+  setSpawnedFlowers: (flowers) => { spawnedFlowers.splice(0, spawnedFlowers.length, ...flowers); },
   getPerspectiveGrid: () => worldState.perspectiveGrid,
   setPerspectiveGrid: (visible) => { worldState.perspectiveGrid = visible; },
 });
 // Reads the WebGL snapshot via the running game — used by the golden check and
 // the e2e test to inspect the rendered world.
 window.pixer = debugApi;
+window.pixer.bounds = index => worldState.view?.rect(worldState.features[index]);
 window.pixer.snapshot = (callback) => game.renderer.snapshot(callback);
 
 const debugPanel = initDebugPanel({ api: debugApi });
