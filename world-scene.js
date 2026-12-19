@@ -71,10 +71,16 @@ export class WorldScene extends Phaser.Scene {
     // Feet-anchored scale: drawing content coords (0-480), origin implicitly
     // at (feetX, feetY) via setPosition. Renders the feature at scale s with
     // its feet point fixed at (feetX + CONTENT_OFFSET_X, feetY).
+    // Snap scale and position to integer device pixels so edges stay crisp
+    // (fractional transforms blend fillRect edges in WebGL).
+    const qScale = Math.round(scale * 20) / 20;
     graphics
       .clear()
-      .setScale(scale)
-      .setPosition(DEVICE_SCALE * (CONTENT_OFFSET_X + feetX - feetX * scale), DEVICE_SCALE * (feetY - feetY * scale))
+      .setScale(qScale)
+      .setPosition(
+        Math.round(DEVICE_SCALE * (CONTENT_OFFSET_X + feetX - feetX * qScale)),
+        Math.round(DEVICE_SCALE * (feetY - feetY * qScale)),
+      )
       // nearer features (larger feet Y) render on top.
       .setDepth(10 + Math.round(feetY) + depthOffset);
     return makeGraphicsCtx(graphics, { scale: DEVICE_SCALE });

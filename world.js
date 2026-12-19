@@ -117,54 +117,36 @@ function drawRects(ctx, rects) {
 const backHillY = (x) => 162 + Math.sin(x * 0.021 + 1.3) * 6 + Math.sin(x * 0.047 + 0.4) * 3;
 const frontHillY = (x) => 168 + Math.sin(x * 0.017 + 4.0) * 7 + Math.sin(x * 0.052 + 2.1) * 3.5;
 
-function hillPath(yFn) {
-  const p = new Path2D();
-  p.moveTo(0, 180);
-  for (let x = 0; x <= CANVAS_W; x += 2) p.lineTo(x, yFn(x));
-  p.lineTo(CANVAS_W, 180);
-  p.closePath();
-  return p;
-}
-
+// Crisp pixel hills: one opaque column per logical px (2 device px at 2x),
+// so ridgelines roll in 1px steps with no strokes, gradients, or alpha.
 function drawHill(ctx, yFn, topColor, bottomColor, rimColor, surface, seedX, light, dark) {
-  const path = hillPath(yFn);
-  const grad = ctx.createLinearGradient(0, 145, 0, 180);
-  grad.addColorStop(0, topColor);
-  grad.addColorStop(1, bottomColor);
-  ctx.fillStyle = grad;
-  ctx.fill(path);
-  // sun-facing slope: pale wash on the upper third
-  ctx.save();
-  ctx.clip(path);
-  ctx.fillStyle = 'rgba(255,255,220,0.10)';
-  ctx.fillRect(0, 145, CANVAS_W, 12);
-  drawNoise(ctx, surface, 145, 180, 0.045, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.08)', 0, CANVAS_W);
-  // sparse 1-2px texture, only inside the silhouette
+  for (let x = 0; x < CANVAS_W; x++) {
+    const top = Math.round(yFn(x));
+    // body in 2px depth bands — darker toward the base
+    for (let y = top; y < 180; y += 2) {
+      ctx.fillStyle = lerpColor(topColor, bottomColor, Math.min(1, (y - top) / 18));
+      ctx.fillRect(x, y, 1, 2);
+    }
+    // 1px opaque rim light on the crest
+    ctx.fillStyle = rimColor;
+    ctx.fillRect(x, top, 1, 1);
+  }
+  // sparse texture inside the silhouette only (checked against the crest)
   for (let i = 0; i < 55; i++) {
     const x = (i * seedX + 5) % CANVAS_W;
-    const y = Math.ceil(yFn(x)) + 2 + Math.floor(hash01(i, seedX) * 12);
+    const y = Math.round(yFn(x)) + 2 + Math.floor(hash01(i, seedX) * 12);
+    if (y >= 180) continue;
     ctx.fillStyle = hash01(x, y) > 0.5 ? dark : light;
     ctx.fillRect(x, y, hash01(i, 3) > 0.6 ? 2 : 1, 1);
   }
-  ctx.restore();
-  // rim light along the crest
-  ctx.save();
-  ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  for (let x = 0; x <= CANVAS_W; x += 2) {
-    const y = yFn(x);
-    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-  ctx.restore();
+  void surface;
 }
 
 function drawHills(ctx) {
   // full canvas width, so ridgelines run edge to edge instead of cutting off
   // at the content safe-zone boundary
-  drawHill(ctx, backHillY, '#a9cf7d', '#8fbf62', 'rgba(230,245,190,0.55)', 'hills', 31, '#b7d283', '#7fb04e');
-  drawHill(ctx, frontHillY, '#7ec850', '#5aa843', 'rgba(220,245,170,0.5)', 'hills-front', 41, '#8ed060', '#4e8f3a');
+  drawHill(ctx, backHillY, '#a9cf7d', '#8fbf62', '#e6f5be', 'hills', 31, '#b7d283', '#7fb04e');
+  drawHill(ctx, frontHillY, '#7ec850', '#5aa843', '#dcf5aa', 'hills-front', 41, '#8ed060', '#4e8f3a');
 }
 
 function drawGroundBase(ctx) {
@@ -218,30 +200,25 @@ export function bakeStaticPath() {
   ctx.scale(DEVICE_SCALE, DEVICE_SCALE);
   ctx.save();
   ctx.translate(CONTENT_OFFSET_X, 0);
-  // tapered, gently curved path — polygon instead of stacked rectangles
-  const path = new Path2D();
-  path.moveTo(246, 192);
-  path.quadraticCurveTo(300, 195, 318, 270);
-  path.lineTo(204, 270);
-  path.quadraticCurveTo(224, 230, 246, 192);
-  path.closePath();
-  const grad = ctx.createLinearGradient(0, 192, 0, 270);
-  grad.addColorStop(0, '#e0c090');
-  grad.addColorStop(1, '#c9a06a');
-  ctx.fillStyle = grad;
-  ctx.fill(path);
-  ctx.save();
-  ctx.clip(path);
-  // lighter worn center
-  ctx.fillStyle = 'rgba(240,216,160,0.35)';
-  ctx.beginPath();
-  ctx.moveTo(268, 192);
-  ctx.quadraticCurveTo(286, 235, 292, 270);
-  ctx.lineTo(262, 270);
-  ctx.quadraticCurveTo(254, 230, 252, 192);
-  ctx.closePath();
-  ctx.fill();
-  drawNoise(ctx, 'path', 192, 270, 0.08, 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.09)', 0, WORLD_W);
+  // Tapered path, drawn row by row: 64px wide at the top (y192), widening
+  // with a slight curve to 120px at the bottom. Opaque fills only.
+  for (let y = 192; y < 270; y++) {
+    const k = (y - 192) / 78;
+    const left = Math.round(238 - 34 * k * k);
+    const right = Math.round(302 + 32 * k * k);
+    ctx.fillStyle = lerpColor('#e0c090', '#c9a06a', k);
+    ctx.fillRect(left, y, right - left, 1);
+    // worn center strip
+    const cl = Math.round(262 + 12 * k);
+    const cr = Math.round(288 + 12 * k);
+    ctx.fillStyle = '#e8cda0';
+    ctx.fillRect(cl, y, cr - cl, 1);
+    // dark edge pixels
+    ctx.fillStyle = '#a87f4e';
+    ctx.fillRect(left, y, 1, 1);
+    ctx.fillRect(right - 1, y, 1, 1);
+  }
+  // sparse texture
   for (let i = 0; i < 55; i++) {
     const foreground = hash01(i, 11) < 0.7;
     const x = foreground ? 215 + Math.floor(hash01(i, 7) * 100) : 238 + Math.floor(hash01(i, 7) * 60);
@@ -250,25 +227,20 @@ export function bakeStaticPath() {
     ctx.fillRect(x, y, 2, 1);
   }
   ctx.restore();
-  ctx.strokeStyle = '#a87f4e';
-  ctx.lineWidth = 1.5;
-  ctx.stroke(path);
-  ctx.restore();
   return c;
 }
 
 // ── per-frame layers (via the graphics-ctx shim) ──
 
 function drawSky(ctx, t) {
-  // Per-row gradient: zenith to warm horizon, blended day<->night by dayness.
-  // 1 logical row = 2 device px at 2x, so no visible banding.
+  // Stepped gradient: 12 opaque bands, no smooth interpolation.
   const day = dayness(t);
-  for (let y = 0; y < 180; y++) {
-    const k = Math.pow(y / 179, 0.85);
-    const dayColor = lerpColor('#4f9fd6', '#f0d898', k);
-    const nightColor = lerpColor('#14142e', '#453a5a', k);
+  for (let band = 0; band < 12; band++) {
+    const k = band / 11;
+    const dayColor = lerpColor('#4f9fd6', '#f0d898', Math.pow(k, 0.85));
+    const nightColor = lerpColor('#14142e', '#453a5a', Math.pow(k, 0.85));
     ctx.fillStyle = lerpColor(nightColor, dayColor, day);
-    ctx.fillRect(0, y, CANVAS_W, 1);
+    ctx.fillRect(0, band * 15, CANVAS_W, 15);
   }
   // stars appear at night — varied sizes and brightness
   if (day < 0.4) {
@@ -297,16 +269,14 @@ function drawSun(ctx, t) {
     : lerpColor('#ffc84d', '#fff3b0', (day - 0.5) / 0.5);
   const spot = lerpColor('#d95f2e', '#e8a84a', day);
   const highlight = lerpColor('#ffb37a', '#fff7d0', day);
-  // glow — stepped rings, 1px rows, fainter further out
-  for (const [r, alpha] of [[14, 0.18], [19, 0.10], [26, 0.05]]) {
-    ctx.globalAlpha = alpha * (0.25 + day * 0.75);
-    ctx.fillStyle = disc;
+  // opaque stepped glow rings — solid pale rings, no alpha
+  for (const [r, col] of [[26, lerpColor(disc, '#ffffff', 0.55)], [19, lerpColor(disc, '#ffffff', 0.35)], [14, lerpColor(disc, '#ffffff', 0.18)]]) {
+    ctx.fillStyle = col;
     for (let dy = -r; dy <= r; dy++) {
       const w = Math.round(2 * Math.sqrt(r * r - dy * dy));
       ctx.fillRect(Math.round(cx - w / 2), cy + dy, w, 1);
     }
   }
-  ctx.globalAlpha = 1;
   // disc — proper stepped circle, 1px bands
   ctx.fillStyle = disc;
   const r = 10;
@@ -335,7 +305,7 @@ export function drawGrassLayer(ctx, t) {
   for (let i = 0; i < 60; i++) {
     const x = (i * 43 + 7) % CANVAS_W;
     const y = 190 + Math.pow(hash01(i, 7), 0.6) * 70; // y ∈ 190..260, ~65% below y=220
-    const sway = Math.sin(t * 1.5 + i) * 0.5;
+    const sway = Math.round(Math.sin(t * 1.5 + i));
     const n = hash01(x, Math.floor(y));
     const height = y < 220 ? 3 : (n > 0.5 ? 5 : 4);
     let span = null;
@@ -344,10 +314,10 @@ export function drawGrassLayer(ctx, t) {
     }
     if (span && x < span.x + span.w + 2 && x + 3 > span.x) continue;
     ctx.fillStyle = n > 0.66 ? '#7ec850' : n > 0.33 ? '#5aa843' : '#4e8f3a';
-    // center blade tallest, flank blades shorter and leaning with the sway
+    // center blade tallest, flank blades shorter; integer positions only
     ctx.fillRect(x + sway, y - height + 1, 1, height);
-    ctx.fillRect(x - 1.5 + sway, y - height + 2, 1, height - 1);
-    ctx.fillRect(x + 1.5 + sway, y - height + 2, 1, height - 1);
+    ctx.fillRect(x - 1 + sway, y - height + 2, 1, height - 1);
+    ctx.fillRect(x + 1 + sway, y - height + 2, 1, height - 1);
   }
 }
 
