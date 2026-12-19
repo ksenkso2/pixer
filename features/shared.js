@@ -107,9 +107,12 @@ export function nightAlpha(t) {
   return Math.max(0, Math.min(1, 1 - day));
 }
 
-// Depth scale — the one owner of the feet-anchored depth rule. Returns 0.85 at
-// feet y=180, ~1.07 at y≈237, 1.20 at y=270.
+// Depth scale — the one owner of the feet-anchored depth rule. Returns 0.55 at
+// feet y=180, ~0.96 at y≈237, 1.20 at y=270.
+// Linear in (feetY-180): on a ground plane, screen offset from the horizon
+// and object height are both ∝ 1/depth, so scale tracks the grid's rows
+// (y = 180 + 90/Z). The 0.55 floor keeps horizon features readable.
 export function depthScale(feetY) {
   const t = Math.max(0, Math.min(1, (feetY - 180) / 90));
-  return 0.85 + 0.35 * t;
+  return 0.55 + 0.65 * t;
 }

@@ -200,20 +200,19 @@ export function bakeStaticPath() {
   ctx.scale(DEVICE_SCALE, DEVICE_SCALE);
   ctx.save();
   ctx.translate(CONTENT_OFFSET_X, 0);
-  // Dirt road receding to the horizon: straight converging edges (linear
-  // width 44px at the top, 120px at the bottom, constant center 265).
-  // Straight diagonals read as perspective; a curved flare reads as a tower.
+  // Dirt road on the perspective grid: straight edges through the vanishing
+  // point (270, 180) — width ∝ (y-180), 16px at the top, 120px at the bottom.
   for (let y = 192; y < 270; y++) {
-    const k = (y - 192) / 78;
-    const width = Math.round(44 + 76 * k);
-    const left = 265 - Math.floor(width / 2);
+    const k = (y - 180) / 90;
+    const width = Math.max(1, Math.round(120 * k));
+    const left = 270 - Math.floor(width / 2);
     const right = left + width;
-    ctx.fillStyle = lerpColor('#e0c090', '#c9a06a', k);
+    ctx.fillStyle = lerpColor('#e0c090', '#c9a06a', Math.min(1, k));
     ctx.fillRect(left, y, width, 1);
     // worn center strip — centered on the path, same fraction of its width
     const half = width * 0.19;
     ctx.fillStyle = '#e4c48e';
-    ctx.fillRect(Math.round(265 - half), y, Math.round(half * 2), 1);
+    ctx.fillRect(Math.round(270 - half), y, Math.round(half * 2), 1);
     // dark edge pixels
     ctx.fillStyle = '#a87f4e';
     ctx.fillRect(left, y, 1, 1);
@@ -222,7 +221,7 @@ export function bakeStaticPath() {
   // sparse texture
   for (let i = 0; i < 55; i++) {
     const foreground = hash01(i, 11) < 0.7;
-    const x = foreground ? 220 + Math.floor(hash01(i, 7) * 80) : 246 + Math.floor(hash01(i, 7) * 36);
+    const x = foreground ? 235 + Math.floor(hash01(i, 7) * 65) : 260 + Math.floor(hash01(i, 7) * 20);
     const y = foreground ? 220 + Math.floor(hash01(i, 9) * 50) : 194 + Math.floor(hash01(i, 13) * 26);
     ctx.fillStyle = hash01(x, y) > 0.6 ? '#b88a5a' : '#e8cda0';
     ctx.fillRect(x, y, 2, 1);
@@ -300,8 +299,8 @@ function drawSun(ctx, t) {
 
 // Debug perspective grid over the ground plane — horizon y=180, vanishing
 // point at the canvas center. Longitudinal lines fan from the VP; transverse
-// rows are spaced quadratically in depth (crowded near the horizon, spread
-// near the viewer). Integer fillRect steps only — no AA, no alpha.
+// rows sit at depths Z = 7..2 (y = 180 + 90/Z), crowded near the horizon.
+// Integer fillRect steps only — no AA, no alpha.
 export function drawPerspectiveGrid(ctx) {
   const horizon = 180;
   const vpX = CANVAS_W / 2;
@@ -317,9 +316,10 @@ export function drawPerspectiveGrid(ctx) {
   ctx.fillRect(0, horizon, CANVAS_W, 1);
   // longitudinals — every 27px across the bottom edge
   for (let bx = 0; bx < CANVAS_W; bx += 27) line(vpX, horizon, bx, WORLD_H);
-  // transverses — depth rows, spacing grows toward the viewer
-  for (let i = 1; i < 7; i++) {
-    const y = Math.round(horizon + (WORLD_H - horizon) * ((i / 7) ** 2));
+  // transverses — depth rows at Z = 7..2 (y = 180 + 90/Z): crowded near
+  // the horizon, spread toward the viewer, as on a real ground plane
+  for (let z = 7; z >= 2; z--) {
+    const y = Math.round(horizon + (WORLD_H - horizon) / z);
     line(0, y, CANVAS_W - 1, y);
   }
   // vanishing point marker
