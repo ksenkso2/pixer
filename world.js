@@ -200,20 +200,20 @@ export function bakeStaticPath() {
   ctx.scale(DEVICE_SCALE, DEVICE_SCALE);
   ctx.save();
   ctx.translate(CONTENT_OFFSET_X, 0);
-  // Tapered path, drawn row by row: 64px wide at the top (y192), widening
-  // with a slight curve to 120px at the bottom. Opaque fills only.
+  // Dirt road receding to the horizon: straight converging edges (linear
+  // width 44px at the top, 120px at the bottom, constant center 265).
+  // Straight diagonals read as perspective; a curved flare reads as a tower.
   for (let y = 192; y < 270; y++) {
     const k = (y - 192) / 78;
-    const left = Math.round(238 - 34 * k * k);
-    const right = Math.round(302 + 32 * k * k);
+    const width = Math.round(44 + 76 * k);
+    const left = 265 - Math.floor(width / 2);
+    const right = left + width;
     ctx.fillStyle = lerpColor('#e0c090', '#c9a06a', k);
-    ctx.fillRect(left, y, right - left, 1);
-    // worn center strip — centered on the path and widening with it, so
-    // it keeps the same fraction of the road width (perspective)
-    const center = (left + right) / 2;
-    const half = (right - left) * 0.22;
-    ctx.fillStyle = '#e8cda0';
-    ctx.fillRect(Math.round(center - half), y, Math.round(half * 2), 1);
+    ctx.fillRect(left, y, width, 1);
+    // worn center strip — centered on the path, same fraction of its width
+    const half = width * 0.19;
+    ctx.fillStyle = '#e4c48e';
+    ctx.fillRect(Math.round(265 - half), y, Math.round(half * 2), 1);
     // dark edge pixels
     ctx.fillStyle = '#a87f4e';
     ctx.fillRect(left, y, 1, 1);
@@ -222,7 +222,7 @@ export function bakeStaticPath() {
   // sparse texture
   for (let i = 0; i < 55; i++) {
     const foreground = hash01(i, 11) < 0.7;
-    const x = foreground ? 215 + Math.floor(hash01(i, 7) * 100) : 238 + Math.floor(hash01(i, 7) * 60);
+    const x = foreground ? 220 + Math.floor(hash01(i, 7) * 80) : 246 + Math.floor(hash01(i, 7) * 36);
     const y = foreground ? 220 + Math.floor(hash01(i, 9) * 50) : 194 + Math.floor(hash01(i, 13) * 26);
     ctx.fillStyle = hash01(x, y) > 0.6 ? '#b88a5a' : '#e8cda0';
     ctx.fillRect(x, y, 2, 1);
