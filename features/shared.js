@@ -31,19 +31,23 @@ export function speckles(ctx, x, y, count, areaW, areaH, stepX, stepY, light, da
 export function shadow(ctx, x, yBottom, w, t = 0) {
   const cycle = (t * 0.008) % 1;
   const day = Math.sin(cycle * Math.PI); // 0 at the horizon, 1 at noon
-  if (day < 0.05) return;
+  // Shadows fade in as the sun clears the horizon — no hard cut, and a
+  // barely-risen sun throws only a short, faint streak.
+  const sunUp = Math.max(0, Math.min(1, (day - 0.1) / 0.35));
+  if (sunUp <= 0) return;
   const low = 1 - day; // 1 at the horizon, 0 at noon
   const wi = Math.max(1, Math.round(w));
-  const dx = Math.round((0.5 - cycle) * 2 * wi * 0.6 * low);
-  const stretch = Math.round(wi * (1 + 0.7 * low));
-  const xi = Math.round(x) + dx;
-  const dark = low > 0.4 ? '#2f5f24' : '#3f7a2e';
-  const mid = low > 0.4 ? '#3f7a2e' : '#4e8f3a';
+  const length = Math.round(wi * (1 + 0.7 * low * sunUp));
+  // Streak anchored to the feature's base, extending away from the sun:
+  // morning (sun left) → right, evening (sun right) → left, noon → under it.
+  const xi = cycle < 0.5 ? Math.round(x) : Math.round(x) + wi - length;
+  const dark = day > 0.4 ? '#2f5f24' : '#3f7a2e';
+  const mid = day > 0.4 ? '#3f7a2e' : '#4e8f3a';
   ctx.fillStyle = dark;
-  ctx.fillRect(xi, yBottom - 1, stretch, 1);
+  ctx.fillRect(xi, yBottom - 1, length, 1);
   ctx.fillStyle = mid;
-  ctx.fillRect(xi + Math.round(stretch * 0.08), yBottom, Math.round(stretch * 0.84), 1);
-  ctx.fillRect(xi - 1, yBottom + 1, stretch + 2, 1);
+  ctx.fillRect(xi + Math.round(length * 0.08), yBottom, Math.round(length * 0.84), 1);
+  ctx.fillRect(xi - 1, yBottom + 1, length + 2, 1);
 }
 
 export function birdPosition(feature, t) {
