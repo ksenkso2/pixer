@@ -41,8 +41,18 @@ export function shadow(ctx, x, yBottom, w, t = 0) {
   // Streak anchored to the feature's base, extending away from the sun:
   // morning (sun left) → right, evening (sun right) → left, noon → under it.
   const xi = cycle < 0.5 ? Math.round(x) : Math.round(x) + wi - length;
-  const dark = day > 0.4 ? '#2f5f24' : '#3f7a2e';
-  const mid = day > 0.4 ? '#3f7a2e' : '#4e8f3a';
+  // Shadows are drawn after the world-night tint, so dim them by dayness
+  // to stay darker than the tinted ground instead of glowing through it.
+  const dim = 0.3 + 0.7 * day;
+  const shade = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.round(((n >> 16) & 255) * dim);
+    const g = Math.round(((n >> 8) & 255) * dim);
+    const b = Math.round((n & 255) * dim);
+    return `rgb(${r}, ${g}, ${b})`;
+  };
+  const dark = shade(day > 0.4 ? '#2f5f24' : '#3f7a2e');
+  const mid = shade(day > 0.4 ? '#3f7a2e' : '#4e8f3a');
   ctx.fillStyle = dark;
   ctx.fillRect(xi, yBottom - 1, length, 1);
   ctx.fillStyle = mid;
